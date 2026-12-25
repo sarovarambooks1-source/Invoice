@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAROVARAM INVOICE GENERATOR</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Hide arrows/spinners in number input fields to force manual entry */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* Print styles */
+        @media print {
+            body * { visibility: hidden; }
+            #invoice-modal, #invoice-modal * { visibility: visible; }
+            #invoice-modal { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: white; z-index: 9999; }
+
+            #report-modal, #report-modal * { visibility: visible; }
+            #report-modal { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: white; z-index: 9999; }
+
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 h-screen overflow-hidden flex">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-slate-900 text-white flex flex-col shadow-lg z-20 hidden md:flex h-full">
+        <div class="p-5 border-b border-slate-700 flex justify-center items-center">
+            <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/sb1-OvEcoy8yb2ZwexZV5HuKObOqERkCai.png" alt="Sarovaram Logo" class="h-16 w-auto object-contain bg-white px-3 py-2 rounded-lg shadow-sm" crossorigin="anonymous">
+        </div>
+
+        <nav class="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
+            <a href="javascript:void(0)" onclick="clearForm(); switchTab('new-sale')" id="nav-new-sale" class="nav-item flex items-center space-x-3 px-4 py-3 bg-green-600 text-white rounded-lg transition-colors shadow-md ring-2 ring-green-300">
+                <i class="fas fa-plus-circle w-5 text-center"></i>
+                <span class="font-medium">New Sale</span>
+            </a>
+            <a href="javascript:void(0)" onclick="switchTab('new-expense')" id="nav-new-expense" class="nav-item flex items-center space-x-3 px-4 py-3 bg-red-600 text-white rounded-lg transition-colors shadow-md mb-4">
+                <i class="fas fa-minus-circle w-5 text-center"></i>
+                <span class="font-medium">New Expense</span>
+            </a>
+            <div class="border-t border-slate-700 my-2 pt-2"></div>
+            <a href="javascript:void(0)" onclick="switchTab('history')" id="nav-history" class="nav-item-sub flex items-center space-x-3 px-4 py-3 text-slate-400 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                <i class="fas fa-history w-5 text-center"></i>
+                <span class="font-medium">Sales History</span>
+            </a>
+            <a href="javascript:void(0)" onclick="switchTab('cashbook')" id="nav-cashbook" class="nav-item-sub flex items-center space-x-3 px-4 py-3 text-slate-400 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                <i class="fas fa-book w-5 text-center"></i>
+                <span class="font-medium">Cash Book</span>
+            </a>
+            <a href="javascript:void(0)" onclick="switchTab('reports')" id="nav-reports" class="nav-item-sub flex items-center space-x-3 px-4 py-3 text-slate-400 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                <i class="fas fa-chart-pie w-5 text-center"></i>
+                <span class="font-medium">Dashboard</span>
+            </a>
+        </nav>
+
+        <!-- Database Status Footer -->
+        <div class="p-4 border-t border-slate-800 bg-slate-950/60 text-xs space-y-2">
+            <div class="flex items-center justify-between text-emerald-400">
+                <span class="flex items-center gap-1.5 font-medium">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+                    Sheets DB Active
+                </span>
+                <span id="db-sync-count" class="text-slate-400">Synced</span>
+            </div>
+            <a href="https://docs.google.com/spreadsheets/d/1ZK2wZr2ESK4BGYn62XMHAWF43w_1D44nKQ_jVW44RHE/edit" target="_blank" rel="noopener noreferrer" class="block w-full text-center px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors">
+                <i class="fas fa-table mr-1.5 text-emerald-400"></i>Open Google Sheet
+            </a>
+        </div>
+    </aside>
+
+    <!-- Mobile Header -->
+    <div class="md:hidden fixed top-0 left-0 right-0 h-16 bg-slate-900 text-white flex items-center justify-between px-4 z-30 shadow-md">
+        <div class="flex items-center">
+            <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/sb1-OvEcoy8yb2ZwexZV5HuKObOqERkCai.png" alt="Sarovaram Logo" class="h-10 w-auto object-contain bg-white px-2 py-1 rounded shadow-sm" crossorigin="anonymous">
+        </div>
+        <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="p-2 focus:outline-none hover:text-gray-300 transition-colors">
+            <i class="fas fa-bars text-2xl"></i>
+        </button>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="hidden md:hidden fixed inset-0 bg-slate-900 z-40 flex flex-col">
+        <div class="flex items-center justify-between p-4 border-b border-slate-700 h-16 shadow-md">
+            <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/sb1-OvEcoy8yb2ZwexZV5HuKObOqERkCai.png" alt="Sarovaram Logo" class="h-10 w-auto object-contain bg-white px-2 py-1 rounded shadow-sm" crossorigin="anonymous">
+            <button onclick="document.getElementById('mobile-menu').classList.add('hidden')" class="p-2 text-gray-400 hover:text-white focus:outline-none transition-colors">
+                <i class="fas fa-times text-2xl"></i>
+            </button>
+        </div>
+        <nav class="flex-1 px-4 py-6 space-y-3 overflow-y-auto">
+            <a href="javascript:void(0)" onclick="clearForm(); switchTab('new-sale'); document.getElementById('mobile-menu').classList.add('hidden')" id="mob-nav-new-sale" class="flex items-center space-x-4 px-5 py-4 bg-green-600 text-white rounded-xl font-medium shadow-sm active:bg-green-700 transition-colors ring-2 ring-green-300">
+                <i class="fas fa-plus-circle text-xl w-6 text-center"></i>
+                <span class="text-lg">New Sale</span>
+            </a>
+            <a href="javascript:void(0)" onclick="switchTab('new-expense'); document.getElementById('mobile-menu').classList.add('hidden')" id="mob-nav-new-expense" class="flex items-center space-x-4 px-5 py-4 bg-red-600 text-white rounded-xl font-medium shadow-sm active:bg-red-700 transition-colors mb-4">
+                <i class="fas fa-minus-circle text-xl w-6 text-center"></i>
+                <span class="text-lg">New Expense</span>
+            </a>
+            <div class="border-t border-slate-700 my-2 pt-2"></div>
+            <a href="javascript:void(0)" onclick="switchTab('history'); document.getElementById('mobile-menu').classList.add('hidden')" id="mob-nav-history" class="nav-item-sub flex items-center space-x-4 px-5 py-4 bg-transparent text-slate-400 hover:bg-slate-800 rounded-xl font-medium active:bg-slate-700 transition-colors">
+                <i class="fas fa-history text-xl w-6 text-center"></i>
+                <span class="text-lg">Sales History</span>
+            </a>
+            <a href="javascript:void(0)" onclick="switchTab('cashbook'); document.getElementById('mobile-menu').classList.add('hidden')" id="mob-nav-cashbook" class="nav-item-sub flex items-center space-x-4 px-5 py-4 bg-transparent text-slate-400 hover:bg-slate-800 rounded-xl font-medium active:bg-slate-700 transition-colors">
+                <i class="fas fa-book text-xl w-6 text-center"></i>
+                <span class="text-lg">Cash Book</span>
+            </a>
+            <a href="javascript:void(0)" onclick="switchTab('reports'); document.getElementById('mobile-menu').classList.add('hidden')" id="mob-nav-reports" class="nav-item-sub flex items-center space-x-4 px-5 py-4 bg-transparent text-slate-400 hover:bg-slate-800 rounded-xl font-medium active:bg-slate-700 transition-colors">
+                <i class="fas fa-chart-pie text-xl w-6 text-center"></i>
+                <span class="text-lg">Dashboard</span>
+            </a>
+
+        </nav>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-full w-full bg-slate-50 pt-16 md:pt-0 overflow-y-auto relative">
+
+        <!-- Header -->
+        <header class="bg-white shadow-sm px-6 md:px-8 py-4 md:py-5 flex justify-between items-center sticky top-0 z-10">
+            <h2 id="page-title" class="text-xl md:text-2xl font-semibold text-gray-800">Create New Invoice</h2>
+            <div class="flex items-center gap-3">
+                <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    DB Linked
+                </span>
+                <div class="text-sm text-gray-500 font-medium" id="current-date"></div>
+            </div>
+        </header>
+
+        <!-- Container -->
+        <div class="p-4 md:p-8 max-w-7xl mx-auto w-full pb-20">
+
+            <!-- TAB: NEW SALE -->
+            <div id="tab-new-sale" class="tab-content block">
+                <form id="sale-form" class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="p-6 md:p-8">
+                        <!-- Customer Details -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-800 mb-4 border-b pb-2">Invoice Details</h3>
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Invoice No.</label>
+                                    <div class="bg-indigo-50 text-indigo-700 font-bold px-4 py-2 rounded-md border border-indigo-100" id="current-invoice-no">
+                                        Loading...
+                                    </div>
+                                </div>
+
+                                <!-- Customer GSTIN Entry & Govt GST Portal Lookup -->
+                                <div class="mt-5 p-4 rounded-lg bg-slate-50 border border-slate-200">
+                                    <div class="flex items-center justify-between mb-1.5">
+                                        <label for="customer-gstin" class="block text-sm font-semibold text-gray-700">
+                                            <i class="fas fa-id-card text-indigo-500 mr-1.5"></i>Customer GSTIN (Optional)
+                                        </label>
+                                        <button type="button" onclick="openOfficialGstPortal()" class="text-xs text-indigo-600 hover:text-indigo-800 font-medium inline-flex items-center" title="Copy GSTIN and verify on official GST Department portal">
+                                            Verify on GST Portal <i class="fas fa-external-link-alt ml-1 text-[10px]"></i>
+                                        </button>
+                                    </div>
+                                    <div class="flex flex-col sm:flex-row gap-2">
+                                        <input type="text" id="customer-gstin" maxlength="15" oninput="handleGstinInput(this)" class="flex-1 uppercase font-mono tracking-wider rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white" placeholder="e.g. 32AAHPU2472K1ZG">
+                                        <button type="button" id="govt-gst-btn" onclick="fetchFromGovtGstApi()" class="px-3 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors text-xs font-medium flex items-center justify-center whitespace-nowrap shadow-sm">
+                                            <i class="fas fa-landmark mr-1.5"></i>Fetch Govt GST
+                                        </button>
+                                    </div>
+                                    <div id="gstin-status" class="mt-2 text-xs text-gray-500 leading-relaxed">
+                                        Optional. Validating a 15-digit GSTIN checks the official check-digit, auto-selects CGST/SGST (Kerala) or IGST, and remembers repeat customers.
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-800 mb-4 border-b pb-2">Customer Information</h3>
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Customer Name *</label>
+                                    <div class="relative">
+                                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                            <i class="fas fa-user text-gray-400"></i>
+                                        </div>
+                                        <input type="text" id="customer-name" required class="pl-10 w-full rounded-md border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow" placeholder="Walk-in Customer">
+                                    </div>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+                                    <div class="relative">
+                                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                            <i class="fas fa-phone text-gray-400"></i>
+                                        </div>
+                                        <input type="text" id="customer-phone" class="pl-10 w-full rounded-md border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow" placeholder="e.g. +91 98765 43210">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Customer Address</label>
+                                    <div class="relative">
+                                        <div class="absolute top-3 left-3 flex items-start pointer-events-none">
+                                            <i class="fas fa-map-marker-alt text-gray-400"></i>
+                                        </div>
+                                        <textarea id="customer-address" rows="3" class="pl-10 w-full rounded-md border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow" placeholder="Full address..."></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Items Table -->
+                        <div class="mt-8">
+                            <div class="flex justify-between items-center mb-4">
+                                <h4 class="font-medium text-gray-800">Order Items</h4>
+                                <button type="button" onclick="addItemRow()" class="bg-indigo-50 text-indigo-600 hover:bg-indigo-100 px-3 py-1.5 rounded-md text-sm font-medium transition-colors flex items-center">
+                                    <i class="fas fa-plus mr-1"></i> Add Item
+                                </button>
+                            </div>
+                            <div class="overflow-x-auto rounded-lg border border-gray-200">
+                                <table class="w-full text-left text-sm whitespace-nowrap min-w-full">
+                                    <thead class="bg-gray-50 text-gray-600 border-b">
+                                        <tr>
+                                            <th class="px-2 py-3 font-medium w-12 text-center">Sl. No</th>
+                                            <th class="px-2.5 py-3 font-medium w-32">Category</th>
+                                            <th class="px-2.5 py-3 font-medium w-44">HSN / SAC</th>
+                                            <th class="px-2.5 py-3 font-medium min-w-[180px]">Description</th>
+                                            <th class="px-2.5 py-3 font-medium w-20">Qty</th>
+                                            <th class="px-2.5 py-3 font-medium w-28">Unit Price</th>
+                                            <th class="px-2.5 py-3 font-medium w-24">Total</th>
+                                            <th class="px-2 py-3 font-medium w-12 text-center">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="items-tbody" class="divide-y divide-gray-100">
+                                        <!-- Rows added via JS -->
+                                    </tbody>
+                                    <tfoot class="bg-gray-50 border-t text-sm">
+                                        <tr>
+                                            <td colspan="6" class="px-4 py-2 text-right font-medium text-gray-600">Subtotal:</td>
+                                            <td class="px-4 py-2 font-medium text-gray-800" id="subtotal-display">₹0.00</td>
+                                            <td></td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="6" class="px-4 py-2 text-right">
+                                                <div class="flex justify-end items-center space-x-2">
+                                                    <select id="tax-type" onchange="calculateTotals()" class="rounded border-gray-300 py-1 px-2 text-sm focus:ring-indigo-500 border bg-white">
+                                                        <option value="none">No GST</option>
+                                                        <option value="cgst_sgst">CGST + SGST (Local)</option>
+                                                        <option value="igst">IGST (Inter-state)</option>
+                                                    </select>
+                                                    <select id="tax-rate" onchange="calculateTotals()" class="rounded border-gray-300 py-1 px-2 text-sm focus:ring-indigo-500 border bg-white">
+                                                        <option value="0">0%</option>
+                                                        <option value="5">5%</option>
+                                                        <option value="12">12%</option>
+                                                        <option value="18">18%</option>
+                                                        <option value="28">28%</option>
+                                                    </select>
+                                                </div>
+                                                <div id="tax-breakdown" class="text-xs text-gray-500 mt-1 mr-1"></div>
+                                            </td>
+                                            <td class="px-4 py-2 font-medium text-red-600" id="tax-display">+ ₹0.00</td>
+                                            <td></td>
+                                        </tr>
+                                        <tr class="font-semibold text-base border-t">
+                                            <td colspan="6" class="px-4 py-3 text-right">Grand Total:</td>
+                                            <td class="px-4 py-3 text-lg text-indigo-700" id="grand-total-display">₹0.00</td>
+                                            <td></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 px-6 py-4 border-t border-gray-100 flex justify-end space-x-3">
+                        <button type="button" onclick="clearForm()" class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none transition-colors">
+                            Clear
+                        </button>
+                        <button type="submit" class="px-6 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors shadow-sm font-medium flex items-center" id="save-btn">
+                            <i class="fas fa-file-invoice mr-2"></i> Save &amp; Generate Invoice
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- TAB: HISTORY -->
+            <div id="tab-history" class="tab-content hidden">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="p-6 border-b border-gray-100 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-800">Sales History</h3>
+                            <p class="text-xs text-gray-500 mt-0.5">Shows saved invoices with Customer GSTIN &amp; HSN/SAC codes.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center w-full lg:w-auto gap-2.5">
+                            <div class="relative flex-1 sm:flex-none sm:w-64">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="fas fa-search text-gray-400"></i>
+                                </div>
+                                <input type="text" id="search-invoice" oninput="updateHistoryTable()" placeholder="Search Invoice, Customer, GSTIN, HSN..." class="pl-10 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:ring-indigo-500">
+                            </div>
+                            <button type="button" onclick="syncHistoryFromGoogleSheets()" class="px-3 py-2 rounded-md bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-medium flex items-center whitespace-nowrap transition-colors" title="Refresh local &amp; Google Sheets history">
+                                <i class="fas fa-sync-alt mr-1.5"></i> Refresh
+                            </button>
+                            <button type="button" onclick="exportLocalBackup()" class="px-3 py-2 rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 text-xs font-medium flex items-center whitespace-nowrap transition-colors" title="Download local sales &amp; cashbook backup">
+                                <i class="fas fa-download mr-1.5"></i> Backup
+                            </button>
+                            <label class="px-3 py-2 rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 text-xs font-medium flex items-center whitespace-nowrap cursor-pointer transition-colors" title="Restore sales &amp; cashbook from backup JSON">
+                                <i class="fas fa-upload mr-1.5"></i> Restore
+                                <input type="file" id="restore-backup-input" accept=".json,application/json" onchange="importLocalBackup(event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm whitespace-nowrap min-w-full">
+                            <thead class="bg-gray-50 text-gray-600 border-b">
+                                <tr>
+                                    <th class="px-5 py-3 font-medium">Date</th>
+                                    <th class="px-5 py-3 font-medium">Invoice No</th>
+                                    <th class="px-5 py-3 font-medium">Customer / GSTIN</th>
+                                    <th class="px-5 py-3 font-medium">HSN / SAC</th>
+                                    <th class="px-5 py-3 font-medium">Items</th>
+                                    <th class="px-5 py-3 font-medium">Total</th>
+                                    <th class="px-5 py-3 font-medium text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-tbody" class="divide-y divide-gray-100">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="empty-history" class="hidden p-8 text-center text-gray-500">
+                        <i class="fas fa-inbox text-4xl mb-3 text-gray-300"></i>
+                        <p>No sales records found.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: NEW EXPENSE -->
+            <div id="tab-new-expense" class="tab-content hidden">
+                <div class="max-w-2xl mx-auto">
+                    <form id="transaction-form" class="bg-white rounded-xl shadow-sm border border-gray-100 p-8">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-6 border-b pb-4 flex items-center">
+                            <i class="fas fa-file-invoice-dollar text-red-500 mr-3"></i> Record Expense / Payment
+                        </h3>
+
+                        <div class="mb-5">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Transaction Type</label>
+                            <div class="flex gap-4">
+                                <label class="flex-1 cursor-pointer">
+                                    <input type="radio" name="txn_type" value="OUT" class="peer sr-only" checked>
+                                    <div class="text-center p-3 rounded-lg border-2 border-gray-200 peer-checked:border-red-500 peer-checked:bg-red-50 hover:bg-gray-50 transition-all font-medium text-gray-700 peer-checked:text-red-700">
+                                        <i class="fas fa-arrow-up mr-2"></i>Expense (OUT)
+                                    </div>
+                                </label>
+                                <label class="flex-1 cursor-pointer">
+                                    <input type="radio" name="txn_type" value="IN" class="peer sr-only">
+                                    <div class="text-center p-3 rounded-lg border-2 border-gray-200 peer-checked:border-green-500 peer-checked:bg-green-50 hover:bg-gray-50 transition-all font-medium text-gray-700 peer-checked:text-green-700">
+                                        <i class="fas fa-arrow-down mr-2"></i>Payment In (IN)
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-5">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                            <input type="date" id="txn-date" required class="w-full rounded-md border border-gray-300 px-4 py-2.5 focus:ring-indigo-500 focus:border-indigo-500 bg-white">
+                        </div>
+
+                        <div class="mb-5">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Amount (₹)</label>
+                            <input type="number" id="txn-amount" required min="0.01" step="0.01" placeholder="0.00" class="w-full rounded-md border border-gray-300 px-4 py-2.5 font-semibold text-lg focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Description / Particulars</label>
+                            <input type="text" id="txn-desc" required placeholder="e.g. Bought printer ink" class="w-full rounded-md border border-gray-300 px-4 py-2.5 focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+
+                        <button type="submit" class="w-full px-4 py-3 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors font-semibold text-lg shadow-sm">
+                            Save Transaction
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- TAB: CASH BOOK -->
+            <div id="tab-cashbook" class="tab-content hidden">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col h-full">
+                    <div class="p-4 border-b border-gray-100 bg-gray-50 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="openReportPreview('ledger')" class="px-4 py-2 bg-yellow-500 text-white rounded-md hover:bg-yellow-600 transition-colors text-sm flex items-center shadow-sm font-bold tracking-wide">
+                                <i class="fas fa-file-invoice mr-1.5"></i> PREVIEW LEDGER
+                            </button>
+                            <button onclick="openReportPreview('sales')" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors text-sm flex items-center shadow-sm font-bold tracking-wide">
+                                <i class="fas fa-chart-line mr-1.5"></i> PREVIEW SALES
+                            </button>
+                            <button onclick="openReportPreview('expense')" class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors text-sm flex items-center shadow-sm font-bold tracking-wide">
+                                <i class="fas fa-receipt mr-1.5"></i> PREVIEW EXPENSE
+                            </button>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3 bg-white px-3 py-2 rounded-lg border border-gray-300">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-xs text-gray-500 font-bold uppercase">From:</span>
+                                <input type="date" id="cb-start" onchange="updateCashbookAndDashboard(true)" class="rounded border-none px-2 py-1 text-sm bg-gray-50 focus:ring-0 outline-none">
+                            </div>
+                            <div class="flex items-center space-x-2 border-l pl-3">
+                                <span class="text-xs text-gray-500 font-bold uppercase">To:</span>
+                                <input type="date" id="cb-end" onchange="updateCashbookAndDashboard(true)" class="rounded border-none px-2 py-1 text-sm bg-gray-50 focus:ring-0 outline-none">
+                            </div>
+                            <button onclick="document.getElementById('cb-start').value=''; document.getElementById('cb-end').value=''; updateCashbookAndDashboard()" class="px-2 py-1.5 text-red-400 hover:text-red-600 transition-colors text-sm border-l pl-3" title="Clear Dates"><i class="fas fa-times-circle"></i> Clear</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-indigo-50 p-3 text-sm text-indigo-800 font-medium border-b border-indigo-100 flex items-center">
+                        <i class="fas fa-info-circle mr-2"></i> Select dates above to filter the table below. Click the coloured buttons to Preview and Print the PDF!
+                    </div>
+
+                    <div class="overflow-x-auto overflow-y-auto max-h-[500px]">
+                        <table class="w-full text-left text-sm whitespace-nowrap min-w-full">
+                            <thead class="bg-gray-100 text-gray-700 border-b-2 border-gray-200 sticky top-0 shadow-sm z-10">
+                                <tr>
+                                    <th class="px-6 py-3 font-bold text-xs uppercase tracking-wider">Date</th>
+                                    <th class="px-6 py-3 font-bold text-xs uppercase tracking-wider">Particulars</th>
+                                    <th class="px-6 py-3 font-bold text-xs uppercase tracking-wider">Ref No.</th>
+                                    <th class="px-6 py-3 font-bold text-xs uppercase tracking-wider text-right text-green-700">Cash In (₹)</th>
+                                    <th class="px-6 py-3 font-bold text-xs uppercase tracking-wider text-right text-red-700">Cash Out (₹)</th>
+                                    <th class="px-6 py-3 font-bold text-xs uppercase tracking-wider text-right text-indigo-700">Balance (₹)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cashbook-tbody" class="divide-y divide-gray-100">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: REPORTS & DASHBOARD -->
+            <div id="tab-reports" class="tab-content hidden">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4 border-b pb-2">Business Financial Overview</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 border-t-4 border-t-green-500">
+                            <p class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-1">Total Income</p>
+                            <h4 class="text-3xl font-bold text-gray-800" id="dash-total-income">₹0.00</h4>
+                            <p class="text-xs text-gray-400 mt-2">Sales + Manual Payments</p>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 border-t-4 border-t-red-500">
+                            <p class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-1">Total Expenses</p>
+                            <h4 class="text-3xl font-bold text-gray-800" id="dash-total-expense">₹0.00</h4>
+                            <p class="text-xs text-gray-400 mt-2">Purchases &amp; Outflows</p>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 border-t-4 border-t-indigo-500 bg-indigo-50">
+                            <p class="text-sm font-bold text-indigo-500 uppercase tracking-wider mb-1">Net Profit / Balance</p>
+                            <h4 class="text-3xl font-bold text-indigo-700" id="dash-net-profit">₹0.00</h4>
+                            <p class="text-xs text-indigo-400 mt-2">Income minus Expenses</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Invoice Modal (Hidden by default) -->
+    <div id="invoice-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 z-50 hidden flex flex-col items-center p-4 sm:p-6 overflow-y-auto">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-4xl flex flex-col relative my-auto">
+
+            <div class="p-4 border-b flex justify-between items-center bg-gray-50 rounded-t-lg no-print sticky top-0 z-10">
+                <h3 class="font-bold text-gray-800 text-lg">Invoice Preview</h3>
+                <div class="space-x-2 flex">
+                    <button onclick="window.print()" class="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700 transition-colors flex items-center">
+                        <i class="fas fa-print mr-2"></i> Print
+                    </button>
+                    <button onclick="downloadPDF()" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 transition-colors flex items-center">
+                        <i class="fas fa-file-pdf mr-2"></i> Download PDF
+                    </button>
+                    <button onclick="closeInvoiceModal()" class="px-4 py-2 bg-gray-300 text-gray-800 rounded hover:bg-gray-400 transition-colors">
+                        Close
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-8 overflow-y-auto flex-1 bg-gray-200 flex justify-center w-full" id="invoice-render-area">
+                <!-- HTML for invoice goes here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Modal (Hidden by default) -->
+    <div id="report-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 z-[60] hidden flex flex-col items-center p-4 sm:p-6 overflow-y-auto">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-5xl flex flex-col relative my-auto">
+
+            <div class="p-4 border-b flex justify-between items-center bg-gray-50 rounded-t-lg sticky top-0 z-10">
+                <h3 class="font-bold text-gray-800 text-lg">Report Preview</h3>
+                <div class="flex space-x-2">
+                    <button onclick="downloadReportFromModal()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors flex items-center shadow-md">
+                        <i class="fas fa-download mr-2"></i> Save as PDF
+                    </button>
+                    <button onclick="closeReportModal()" class="px-4 py-2 bg-gray-300 text-gray-800 rounded hover:bg-gray-400 transition-colors">
+                        <i class="fas fa-times mr-1"></i> Close
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-8 overflow-y-auto flex-1 bg-gray-200 flex justify-center w-full" id="report-render-area">
+                <!-- HTML for report goes here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-slate-800 text-white px-6 py-3 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <span id="toast-message">Message saved!</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // ⚠️ Google Apps Script Web App URL & Google Sheet Database ID (ACTIVE) ⚠️
+        // ==========================================
+        const googleScriptURL = "https://script.google.com/macros/s/AKfycbxqDBxs915LAhMU-dBVBvu6HwTZ4-i2w47TnlNGd1_IZBnrYIpAjaX12kh6uJ-nL-NRcQ/exec";
+        const GOOGLE_SHEET_ID = "1ZK2wZr2ESK4BGYn62XMHAWF43w_1D44nKQ_jVW44RHE";
+        const INITIAL_SHEET_SALES_SNAPSHOT = [{"id": "GS_ROW_28", "date": "2026-12-21T14:18:40", "invoiceNo": "SARO/DEC/2026/0001", "customerGstin": "", "customerName": "KK", "customerPhone": "", "customerAddress": "", "subtotal": 1, "taxType": "none", "taxRate": 0, "taxAmount": 0, "totalAmount": 1, "items": [{"category": "Book", "hsnSac": "9989", "description": "LL", "qty": 1, "price": 1, "total": 1}]}, {"id": "GS_ROW_27", "date": "2026-12-21T11:31:08", "invoiceNo": "SARO/DEC/2026/0002", "customerGstin": "33AAOCS0333F1ZN", "customerName": "Epitome Publishing Solutions Private Limited,", "customerPhone": "", "customerAddress": "Old No. 38, New No. 6, McNichols Road,Chetpet, Chennai, Tamil Nadu 600031 GST NO: 33AAOCS0333F1ZN", "subtotal": 860, "taxType": "none", "taxRate": 0, "taxAmount": 0, "totalAmount": 860, "items": [{"category": "Book", "description": "BOOK SALES AMOUNT FOR NOVEMBER 2026", "qty": 1, "price": 860, "total": 860}]}, {"id": "GS_ROW_26", "date": "2026-12-21T11:22:43", "invoiceNo": "SARO/DEC/2026/0004", "customerGstin": "", "customerName": "ANUPRIYA ,", "customerPhone": "", "customerAddress": "KUTTIADY", "subtotal": 7100, "taxType": "none", "taxRate": 0, "taxAmount": 0, "totalAmount": 7100, "items": [{"category": "Book", "description": "aYYOTHIKKAVILE APPUPPAN THADI", "qty": 100, "price": 71, "total": 7100}]}, {"id": "GS_ROW_25", "date": "2026-12-21T11:19:14", "invoiceNo": "SARO/DEC/2026/0003", "customerGstin": "", "customerName": "BABU PRADEEP", "customerPhone": "", "customerAddress": "C/O SREEHARSHAN MASTER", "subtotal": 18500, "taxType": "none", "taxRate": 0, "taxAmount": 0, "totalAmount": 18500, "items": [{"category": "Book", "description": "charukasakayil SALES", "qty": 200, "price": 92.5, "total": 18500}]}, {"id": "GS_ROW_21", "date": "2026-11-18T09:31:35", "invoiceNo": "SARO/NOV/2026/0003", "customerGstin": "29AAHCT8053G1Z", "customerName": "Techshresta Solutions Private Limited, GSTIN/UIN: 29AAHCT8053G1Z", "customerPhone": "", "customerAddress": "1st A-201 Century Marble Apartments Hebbal, Amanikere Bellary Road, Hebbal Kempapura, Bangalore, Bangalore North, Karnataka, India, 560024", "subtotal": 5443, "taxType": "none", "taxRate": 0, "taxAmount": 0, "totalAmount": 5443, "items": [{"category": "Book", "description": "BOOK SALES FOR THE MONTH OF OCTOBER 2026", "qty": 1, "price": 5443, "total": 5443}]}, {"id": "GS_ROW_20", "date": "2026-11-12T14:10:34", "invoiceNo": "SARO/NOV/2026/0001", "customerGstin": "33AAOCS0333F1ZN", "customerName": "Epitome Publishing Solutions Private Limited,", "customerPhone": "", "customerAddress": "Old No. 38, New No. 6, McNichols Road,Chetpet, Chennai, Tamil Nadu 600031 GST NO: 33AAOCS0333F1ZN", "subtotal": 316, "taxType": "none", "taxRate": 0, "taxAmount": 0, "totalAmount": 316, "items": [{"category": "Book", "description": "INVOICE FOR MONTH OF JULY ", "qty": 1, "price": 316, "total": 316}]}, {"id": "GS_ROW_19", "date": "2026-11-11T13:40:12", "invoiceNo": "SARO/NOV/2026/0002", "customerGstin": "33AAOCS0333F1ZN", "customerName": "Epitome Publishing Solutions Private Limited,", "customerPhone": "", "customerAddress": "Old No. 38, New No. 6, McNichols Road,Chetpet, Chennai, Tamil Nadu 600031 GST NO: 33AAOCS0333F1ZN", "subtotal": 1363, "taxType": "none", "taxRate": 0, "taxAmount": 0, "totalAmount": 1363, "items": [{"category": "Book", "description": "Book sale october", "qty": 1, "price": 1363, "total": 1363}]}, {"id": "GS_ROW_18", "date": "2026-11-10T12:08:18", "invoiceNo": "SARO/OCT/2026/0001", "customerGstin": "29AAHCT8053G1Z", "customerName": "Techshresta Solutions Private Limited, GSTIN/UIN: 29AAHCT8053G1Z", "customerPhone": "", "customerAddress": "1st A-201 Century Marble Apartments Hebbal, Amanikere Bellary Road, Hebbal Kempapura,Bangalore, Bangalore North, Karnataka, India, 560024", "subtotal": 3978, "taxType": "none", "taxRate": 0, "taxAmount": 0, "totalAmount": 3978, "items": [{"category": "Book", "description": "BOOK SALE- SEPTEMBER 2026", "qty": 1, "price": 3978, "total": 3978}]}, {"id": "GS_ROW_16", "date": "2026-11-05T09:25:54", "invoiceNo": "SARO/OCT/2026/0003", "customerGstin": "", "customerName": "VV JINENDRAPRASAD", "customerPhone": "", "customerAddress": "KADAMANA, VARADOOR, WAYANAD", "subtotal": 8500, "taxType": "none", "taxRate": 18, "taxAmount": 0, "totalAmount": 8500, "items": [{"category": "Book", "description": "Printing Mahavira charitham, Sriviharam", "qty": 100, "price": 85, "total": 8500}]}, {"id": "GS_ROW_14", "date": "2026-11-03T14:31:28", "invoiceNo": "SARO/OCT/2026/0004", "customerGstin": "", "customerName": "DR. MURALY TV", "customerPhone": "8073 192 549", "customerAddress": "", "subtotal": 1472, "taxType": "cgst_sgst", "taxRate": 18, "taxAmount": 264.96, "totalAmount": 1736.96, "items": [{"category": "Printing", "description": "YUMMY YELLOW ", "qty": 32, "price": 46, "total": 1472}]}, {"id": "GS_ROW_12", "date": "2026-10-29T13:33:35", "invoiceNo": "SARO/OCT/2026/0002", "customerGstin": "", "customerName": "Epitome publishing solutions pvt ltd", "customerPhone": "", "customerAddress": "CHENNAI", "subtotal": 1295, "taxType": "none", "taxRate": 0, "taxAmount": 0, "totalAmount": 1295, "items": [{"category": "Book", "description": "BOOK SALE SEPTEMBER ", "qty": 1, "price": 1072, "total": 1072}, {"category": "Book", "description": "BOOK SALE - AUGUST", "qty": 1, "price": 223, "total": 223}]}, {"id": "GS_ROW_7", "date": "2026-09-19T10:49:33", "invoiceNo": "SARO/SEP/2026/0005", "customerGstin": "", "customerName": "PRINCIPAL, PM SHRI JAWAHAR NAVODAYA VIDYALAYA", "customerPhone": "", "customerAddress": "MALAPPURAM", "subtotal": 5000, "taxType": "none", "taxRate": 0, "taxAmount": 0, "totalAmount": 5000, "items": [{"category": "Book", "description": "ANNATHE YATRAYIL KANDATH, BOOK WRITTEN BY ANALGHOSH ", "qty": 50, "price": 100, "total": 5000}]}, {"id": "GS_ROW_6", "date": "2026-09-18T11:37:27", "invoiceNo": "SARO/SEP/2026/0004", "customerGstin": "", "customerName": "DR. RADHAKRRISHNAN", "customerPhone": "", "customerAddress": "THULASI, MUTHAMBI ROAD KOYILANDI", "subtotal": 1080, "taxType": "none", "taxRate": 0, "taxAmount": 0, "totalAmount": 1080, "items": [{"category": "Book", "description": "ACHANARIYATE ", "qty": 12, "price": 80, "total": 960}, {"category": "Book", "description": "COURIER CHARGES", "qty": 1, "price": 120, "total": 120}]}, {"id": "GS_ROW_5", "date": "2026-09-10T12:08:43", "invoiceNo": "SARO/SEP/2026/0003", "customerGstin": "", "customerName": "SIVASANKARAN KARAVIL", "customerPhone": "94954 92084", "customerAddress": "Ragam , puthusseri\ncheruthuruthi ,pin 679531, Thrissur Dist", "subtotal": 1948.8, "taxType": "cgst_sgst", "taxRate": 18, "taxAmount": 350.784, "totalAmount": 2299.584, "items": [{"category": "Printing", "description": "BOOK PRINTING CHARTH ( KAVITAKAL)", "qty": 32, "price": 60.9, "total": 1948.8}]}, {"id": "GS_ROW_3", "date": "2026-09-08T11:18:37", "invoiceNo": "SARO/SEP/2026/0002", "customerGstin": "29AAHCT8053G1Z", "customerName": "Techshresta Solutions Private Limited, GSTIN/UIN: 29AAHCT8053G1Z", "customerPhone": "", "customerAddress": "Address: 1st A-201 Century Marble Apartments Hebbal, Amanikere Bellary Road, Hebbal Kempapura,Bangalore, Bangalore North, Karnataka, India, 560024", "subtotal": 3725, "taxType": "none", "taxRate": 0, "taxAmount": 0, "totalAmount": 3725, "items": [{"category": "Book", "hsnSac": "4901", "description": "SALE OF POD BOOKS FOR MONTH OF JUNE 2026(HSN 4901)/6 BOOKS OF VALUE ₹910 ", "qty": 1, "price": 248, "total": 248}, {"category": "Book", "hsnSac": "4901", "description": "SALE OF POD BOOKS FOR MONTH OF JULY 2026(HSN 4901)/22 BOOKS OF VALUE ₹6150", "qty": 1, "price": 1624, "total": 1624}, {"category": "Book", "hsnSac": "4901", "description": "SALE OF POD BOOKS FOR MONTH OF AUGUST 2026(HSN 4901)/28 BOOKS OF VALUE ₹8018", "qty": 1, "price": 1853, "total": 1853}]}, {"id": "GS_ROW_2", "date": "2026-09-03T11:53:44", "invoiceNo": "SARO/SEP/2026/0001", "customerGstin": "", "customerName": "ABV KAVILPPAD", "customerPhone": "9846547898", "customerAddress": "LAKSHMI NIVAS PALAKKAD, KERALAM", "subtotal": 800, "taxType": "none", "taxRate": 0, "taxAmount": 0, "totalAmount": 800, "items": [{"category": "Book", "description": "FABI KATHAKAL", "qty": 10, "price": 80, "total": 800}]}];
+        // ==========================================
+
+        const SELLER_STATE_CODE = "32"; // Kerala (32AAHPU2472K1ZG)
+
+        const GST_STATE_CODES = {
+            "01": "Jammu & Kashmir", "02": "Himachal Pradesh", "03": "Punjab", "04": "Chandigarh",
+            "05": "Uttarakhand", "06": "Haryana", "07": "Delhi", "08": "Rajasthan",
+            "09": "Uttar Pradesh", "10": "Bihar", "11": "Sikkim", "12": "Arunachal Pradesh",
+            "13": "Nagaland", "14": "Manipur", "15": "Mizoram", "16": "Tripura",
+            "17": "Meghalaya", "18": "Assam", "19": "West Bengal", "20": "Jharkhand",
+            "21": "Odisha", "22": "Chhattisgarh", "23": "Madhya Pradesh", "24": "Gujarat",
+            "26": "Dadra & Nagar Haveli and Daman & Diu", "27": "Maharashtra", "29": "Karnataka",
+            "30": "Goa", "31": "Lakshadweep", "32": "Kerala", "33": "Tamil Nadu",
+            "34": "Puducherry", "35": "Andaman & Nicobar Islands", "36": "Telangana",
+            "37": "Andhra Pradesh", "38": "Ladakh", "97": "Other Territory"
+        };
+
+        const HSN_SAC_OPTIONS = [
+            { code: "9989", label: "SAC 9989 - Printing Service" },
+            { code: "4901", label: "4901 - Printing Service / Printed Books" },
+            { code: "4911", label: "4911 - Printed Matter / Brochures" },
+            { code: "4820", label: "4820 - Notebooks & Stationery" },
+            { code: "998912", label: "SAC 998912 - Printing & Reproduction" }
+        ];
+
+        // Safe localStorage helpers
+        function safeStorageGet(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch (err) {
+                return fallback;
+            }
+        }
+
+        function safeStorageSet(key, value) {
+            try {
+                localStorage.setItem(key, JSON.stringify(value));
+            } catch (err) {
+                console.warn("Storage unavailable:", err);
+            }
+        }
+
+        let salesDatabase = safeStorageGet('erp_sales', []);
+        let transactionsDatabase = safeStorageGet('erp_transactions', []);
+        let gstCustomerCache = safeStorageGet('erp_gst_customers', {});
+
+        let currentSaleData = null;
+        let currentReportConfig = {};
+
+        let editingInvoiceId = null;
+        let originalInvoiceDate = null;
+
+        // --- Utility: Format Date strictly to DD-MM-YYYY ---
+        function formatDateDDMMYYYY(dateInput) {
+            if (!dateInput) return '';
+            const d = new Date(dateInput);
+            if (isNaN(d.getTime())) return '';
+            const day = String(d.getDate()).padStart(2, '0');
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const year = d.getFullYear();
+            return `${day}-${month}-${year}`;
+        }
+
+        // --- Utility: Escape HTML safely ---
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // --- Utility: Copy to Clipboard with fallback ---
+        function copyTextToClipboard(text) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).catch(() => fallbackCopyText(text));
+            } else {
+                fallbackCopyText(text);
+            }
+        }
+
+        function fallbackCopyText(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(ta);
+        }
+
+        function extractGstinFromText(text) {
+            if (!text) return '';
+            const m = String(text).toUpperCase().match(/[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]/);
+            return m ? m[0] : '';
+        }
+
+        function deduplicateSalesByInvoiceNo(list) {
+            const byInv = new Map();
+            list.forEach(rec => {
+                if (!rec) return;
+                const key = String(rec.invoiceNo || rec.id || '').trim().toUpperCase();
+                if (!key) return;
+                const existing = byInv.get(key);
+                if (!existing) {
+                    byInv.set(key, rec);
+                } else {
+                    const existingTime = new Date(existing.date).getTime() || 0;
+                    const newTime = new Date(rec.date).getTime() || 0;
+                    // Keep the latest updated record for the same Invoice No
+                    if (newTime >= existingTime) {
+                        byInv.set(key, rec);
+                    }
+                }
+            });
+            return Array.from(byInv.values()).sort((a, b) => new Date(b.date) - new Date(a.date));
+        }
+
+        function seedFromSheetRecords(records, replaceSheetRows = false) {
+            if (!Array.isArray(records) || records.length === 0) return 0;
+            const baseList = replaceSheetRows
+                ? salesDatabase.filter(s => !String(s.id || '').startsWith('GS_ROW_'))
+                : salesDatabase.slice();
+
+            const combined = [...baseList, ...records];
+            const deduped = deduplicateSalesByInvoiceNo(combined);
+
+            deduped.forEach(rec => {
+                const g = rec.customerGstin || extractGstinFromText(rec.customerName) || extractGstinFromText(rec.customerAddress);
+                if (g && isValidGstin(g) && !gstCustomerCache[g]) {
+                    gstCustomerCache[g] = {
+                        name: (rec.customerName || '').replace(/,?\s*GSTIN\/UIN:.*$/i, '').replace(/,\s*$/, '').trim(),
+                        address: (rec.customerAddress || '').replace(/GST\s*NO:.*$/i, '').trim(),
+                        phone: rec.customerPhone || '',
+                        updatedAt: rec.date || new Date().toISOString()
+                    };
+                }
+            });
+
+            salesDatabase = deduped;
+            safeStorageSet('erp_sales', salesDatabase);
+            safeStorageSet('erp_gst_customers', gstCustomerCache);
+
+            const countEl = document.getElementById('db-sync-count');
+            if (countEl) countEl.innerText = `${salesDatabase.length} invoices`;
+            return deduped.length;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('current-date').innerText = formatDateDDMMYYYY(new Date());
+            // Immediately populate all rows from the connected Google Sheet snapshot
+            salesDatabase = deduplicateSalesByInvoiceNo(salesDatabase);
+            seedFromSheetRecords(INITIAL_SHEET_SALES_SNAPSHOT, false);
+            addItemRow();
+            generateNextInvoiceNo();
+            updateHistoryTable();
+            updateCashbookAndDashboard();
+            // Live-sync latest rows directly from the Google Sheet in the background
+            syncHistoryFromGoogleSheets(true);
+        });
+
+        // --- GSTIN Validation, State Tax Auto-Detection & Saved Customer Auto-Fill ---
+        function isValidGstin(gstin) {
+            return /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(gstin);
+        }
+
+        function handleGstinInput(inputEl) {
+            const val = inputEl.value.toUpperCase().replace(/[^0-9A-Z]/g, '');
+            inputEl.value = val;
+
+            const statusEl = document.getElementById('gstin-status');
+
+            if (!val) {
+                statusEl.className = 'mt-2 text-xs text-gray-500 leading-relaxed';
+                statusEl.innerText = 'Optional. Entering a valid 15-digit GSTIN auto-selects CGST/SGST (Kerala) or IGST and remembers repeat customers.';
+                return;
+            }
+
+            if (val.length < 15) {
+                statusEl.className = 'mt-2 text-xs text-slate-500';
+                statusEl.innerText = `${val.length}/15 characters entered...`;
+                return;
+            }
+
+            if (!isValidGstin(val)) {
+                statusEl.className = 'mt-2 text-xs text-red-600 font-medium';
+                statusEl.innerHTML = '<i class="fas fa-exclamation-triangle mr-1"></i>Invalid GSTIN format. Expected 15 characters (e.g. 32AAHPU2472K1ZG).';
+                return;
+            }
+
+            const stateCode = val.substring(0, 2);
+            const stateName = GST_STATE_CODES[stateCode] || `Code ${stateCode}`;
+            const taxTypeSelect = document.getElementById('tax-type');
+            const taxLabel = stateCode === SELLER_STATE_CODE ? 'CGST + SGST (Local)' : 'IGST (Inter-state)';
+
+            taxTypeSelect.value = stateCode === SELLER_STATE_CODE ? 'cgst_sgst' : 'igst';
+            calculateTotals();
+
+            // Auto-fill customer details if this GSTIN was saved on an earlier invoice
+            if (gstCustomerCache[val]) {
+                const cached = gstCustomerCache[val];
+                if (cached.name) document.getElementById('customer-name').value = cached.name;
+                if (cached.address) document.getElementById('customer-address').value = cached.address;
+                if (cached.phone && !document.getElementById('customer-phone').value) {
+                    document.getElementById('customer-phone').value = cached.phone;
+                }
+                statusEl.className = 'mt-2 text-xs text-emerald-700 font-medium';
+                statusEl.innerHTML = `<i class="fas fa-check-circle mr-1"></i>Valid GSTIN • ${escapeHtml(stateName)} (${stateCode}) • ${taxLabel} set • Auto-filled saved customer.`;
+            } else {
+                statusEl.className = 'mt-2 text-xs text-emerald-700 font-medium';
+                statusEl.innerHTML = `<i class="fas fa-check-circle mr-1"></i>Valid GSTIN • ${escapeHtml(stateName)} (${stateCode}) • ${taxLabel} selected.`;
+            }
+        }
+
+        function verifyGstinCheckDigit(gstin) {
+            const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            let sum = 0;
+            for (let i = 0; i < 14; i++) {
+                const code = chars.indexOf(gstin[i]);
+                if (code < 0) return false;
+                const factor = (i % 2 === 0) ? 1 : 2;
+                const prod = code * factor;
+                sum += Math.floor(prod / 36) + (prod % 36);
+            }
+            const checkIdx = (36 - (sum % 36)) % 36;
+            return chars[checkIdx] === gstin[14];
+        }
+
+        async function fetchFromGovtGstApi() {
+            const gstin = document.getElementById('customer-gstin').value.trim().toUpperCase();
+            const statusEl = document.getElementById('gstin-status');
+            const btn = document.getElementById('govt-gst-btn');
+
+            if (!gstin) {
+                showToast('Enter a 15-digit Customer GSTIN first.', true);
+                return;
+            }
+            if (!isValidGstin(gstin)) {
+                statusEl.className = 'mt-2 text-xs text-red-600 font-medium';
+                statusEl.innerHTML = '<i class="fas fa-exclamation-triangle mr-1"></i>Invalid GSTIN format. Expected 15 characters (e.g. 32AAHPU2472K1ZG).';
+                return;
+            }
+
+            const checkOk = verifyGstinCheckDigit(gstin);
+            const stateCode = gstin.substring(0, 2);
+            const stateName = GST_STATE_CODES[stateCode] || `Code ${stateCode}`;
+            const taxLabel = stateCode === SELLER_STATE_CODE ? 'CGST + SGST (Local)' : 'IGST (Inter-state)';
+
+            if (gstCustomerCache[gstin]) {
+                const cached = gstCustomerCache[gstin];
+                if (cached.name) document.getElementById('customer-name').value = cached.name;
+                if (cached.address) document.getElementById('customer-address').value = cached.address;
+                if (cached.phone && !document.getElementById('customer-phone').value) {
+                    document.getElementById('customer-phone').value = cached.phone;
+                }
+                statusEl.className = 'mt-2 text-xs text-emerald-700 font-medium';
+                statusEl.innerHTML = `<i class="fas fa-check-circle mr-1"></i>Loaded saved customer • ${escapeHtml(stateName)} (${stateCode}) • ${taxLabel}`;
+                showToast('Customer details loaded from saved GST directory!');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1.5"></i>Connecting...';
+            statusEl.className = 'mt-2 text-xs text-indigo-600 font-medium';
+            statusEl.innerHTML = '<i class="fas fa-sync fa-spin mr-1"></i>Attempting direct Govt GST Portal lookup...';
+
+            try {
+                // Attempt official GSTN public taxpayer API endpoint directly
+                const res = await fetch(`https://services.gst.gov.in/services/api/search/taxpayerDetails?gstin=${encodeURIComponent(gstin)}`, {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' }
+                });
+                if (!res.ok) throw new Error(`Portal returned HTTP ${res.status}`);
+                const data = await res.json();
+                const name = data.tradeNam || data.lgnm || '';
+                const addrObj = data.pradr && data.pradr.addr;
+                const addr = addrObj
+                    ? [addrObj.bno, addrObj.flno, addrObj.bnm, addrObj.st, addrObj.loc, addrObj.dst, addrObj.stcd, addrObj.pncd].filter(Boolean).join(', ')
+                    : (data.pradr && data.pradr.adr) || '';
+
+                if (name || addr) {
+                    if (name) document.getElementById('customer-name').value = name;
+                    if (addr) document.getElementById('customer-address').value = addr;
+                    gstCustomerCache[gstin] = { name, address: addr, phone: '', updatedAt: new Date().toISOString() };
+                    safeStorageSet('erp_gst_customers', gstCustomerCache);
+                    statusEl.className = 'mt-2 text-xs text-emerald-700 font-medium';
+                    statusEl.innerHTML = `<i class="fas fa-check-circle mr-1"></i>Retrieved from Govt GST Portal • ${escapeHtml(stateName)} (${stateCode}) • ${taxLabel}`;
+                    showToast('Customer details retrieved from GST Portal!');
+                } else {
+                    throw new Error('CAPTCHA verification required by GST Portal');
+                }
+            } catch (err) {
+                const checkNote = checkOk ? 'Check-digit valid' : 'Warning: 15th check-digit may have a typo';
+                statusEl.className = 'mt-2 text-xs text-amber-700 font-medium leading-relaxed';
+                statusEl.innerHTML = `<i class="fas fa-info-circle mr-1"></i>${escapeHtml(checkNote)} • ${escapeHtml(stateName)} (${stateCode}) • ${taxLabel} selected. The official Govt GST Portal requires a 6-digit CAPTCHA for browser lookups — click <strong>Verify on GST Portal</strong> above to verify, or enter customer details manually (saved automatically for next time).`;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-landmark mr-1.5"></i>Fetch Govt GST';
+            }
+        }
+
+        function openOfficialGstPortal() {
+            const gstin = document.getElementById('customer-gstin').value.trim().toUpperCase();
+            if (gstin) {
+                copyTextToClipboard(gstin);
+                showToast(`GSTIN ${gstin} copied! Paste it on the GST Portal.`);
+            }
+            window.open('https://services.gst.gov.in/services/searchtp', '_blank', 'noopener,noreferrer');
+        }
+
+        // --- UI Navigation ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+            // 1. Reset standard navigation items
+            document.querySelectorAll('.nav-item-sub').forEach(el => {
+                if (el.id.startsWith('mob-')) {
+                    el.className = "nav-item-sub flex items-center space-x-4 px-5 py-4 bg-transparent text-slate-400 hover:bg-slate-800 rounded-xl font-medium active:bg-slate-700 transition-colors";
+                } else {
+                    el.className = "nav-item-sub flex items-center space-x-3 px-4 py-3 text-slate-400 hover:bg-slate-800 hover:text-white rounded-lg transition-colors";
+                }
+            });
+
+            // Highlight active standard navigation item
+            const activeNav = document.getElementById('nav-' + tabId);
+            const activeMobNav = document.getElementById('mob-nav-' + tabId);
+
+            if (activeNav && activeNav.classList.contains('nav-item-sub')) {
+                activeNav.className = "nav-item-sub flex items-center space-x-3 px-4 py-3 bg-slate-800 text-white rounded-lg transition-colors shadow-md";
+            }
+            if (activeMobNav && activeMobNav.classList.contains('nav-item-sub')) {
+                activeMobNav.className = "nav-item-sub flex items-center space-x-4 px-5 py-4 bg-slate-800 text-white rounded-xl font-medium shadow-md transition-colors";
+            }
+
+            // 2. Handle visual rings for Green/Red action buttons
+            const saleBtn = document.getElementById('nav-new-sale');
+            const expBtn = document.getElementById('nav-new-expense');
+            const mobSaleBtn = document.getElementById('mob-nav-new-sale');
+            const mobExpBtn = document.getElementById('mob-nav-new-expense');
+
+            if (saleBtn) {
+                saleBtn.classList.toggle('ring-4', tabId === 'new-sale');
+                saleBtn.classList.toggle('ring-green-300', tabId === 'new-sale');
+            }
+            if (expBtn) {
+                expBtn.classList.toggle('ring-4', tabId === 'new-expense');
+                expBtn.classList.toggle('ring-red-300', tabId === 'new-expense');
+            }
+            if (mobSaleBtn) {
+                mobSaleBtn.classList.toggle('ring-4', tabId === 'new-sale');
+                mobSaleBtn.classList.toggle('ring-green-300', tabId === 'new-sale');
+            }
+            if (mobExpBtn) {
+                mobExpBtn.classList.toggle('ring-4', tabId === 'new-expense');
+                mobExpBtn.classList.toggle('ring-red-300', tabId === 'new-expense');
+            }
+
+            const titles = {
+                'new-sale': 'Create New Invoice',
+                'new-expense': 'Record Expense / Payment',
+                'history': 'Sales History',
+                'cashbook': 'Cash Book & Ledger',
+                'reports': 'Financial Dashboard'
+            };
+            document.getElementById('page-title').innerText = titles[tabId];
+
+            if (tabId === 'new-sale') {
+                generateNextInvoiceNo();
+            } else if (tabId === 'history') {
+                updateHistoryTable();
+            } else if (tabId === 'cashbook' || tabId === 'reports' || tabId === 'new-expense') {
+                if (tabId === 'new-expense') document.getElementById('txn-date').valueAsDate = new Date();
+                updateCashbookAndDashboard();
+            }
+        }
+
+        // --- Logic: New Sale Form ---
+        function generateNextInvoiceNo() {
+            if (editingInvoiceId) return; // Keep original if editing
+
+            const date = new Date();
+            const year = date.getFullYear();
+            const monthNames = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+            const monthCode = monthNames[date.getMonth()];
+
+            const prefix = `SARO/${monthCode}/${year}/`;
+            let maxNum = 0;
+            salesDatabase.forEach(s => {
+                if (s.invoiceNo && s.invoiceNo.startsWith(prefix)) {
+                    const tail = parseInt(s.invoiceNo.slice(prefix.length), 10);
+                    if (!isNaN(tail) && tail > maxNum) maxNum = tail;
+                }
+            });
+
+            const nextNum = maxNum + 1;
+            const paddedNum = String(nextNum).padStart(4, '0');
+            const invoiceNo = `${prefix}${paddedNum}`;
+
+            document.getElementById('current-invoice-no').innerText = invoiceNo;
+            return invoiceNo;
+        }
+
+        function buildHsnOptionsHtml(selectedCode) {
+            let html = '<option value="">-- Select HSN/SAC --</option>';
+            HSN_SAC_OPTIONS.forEach(opt => {
+                const sel = opt.code === selectedCode ? 'selected' : '';
+                html += `<option value="${opt.code}" ${sel}>${opt.label}</option>`;
+            });
+            html += '<option value="CUSTOM">Custom HSN/SAC...</option>';
+            return html;
+        }
+
+        function onCategoryChange(selectEl) {
+            const row = selectEl.closest('tr');
+            const hsnSelect = row.querySelector('.item-hsn');
+            if (!hsnSelect || hsnSelect.value === 'CUSTOM') return;
+
+            const defaults = {
+                'Book': '4901',
+                'Printing': '9989',
+                'Stationery': '4820'
+            };
+            if (defaults[selectEl.value]) {
+                hsnSelect.value = defaults[selectEl.value];
+            }
+        }
+
+        function onHsnSelectChange(selectEl) {
+            const row = selectEl.closest('tr');
+            const customInput = row.querySelector('.item-hsn-custom');
+            if (selectEl.value === 'CUSTOM') {
+                customInput.classList.remove('hidden');
+                customInput.focus();
+            } else {
+                customInput.classList.add('hidden');
+                customInput.value = '';
+            }
+        }
+
+        function getRowHsnValue(row) {
+            const sel = row.querySelector('.item-hsn').value;
+            if (sel === 'CUSTOM') {
+                return row.querySelector('.item-hsn-custom').value.trim();
+            }
+            return sel;
+        }
+
+        function addItemRow() {
+            const tbody = document.getElementById('items-tbody');
+            const rowCount = tbody.children.length;
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="px-2 py-2 align-top text-center font-semibold text-gray-600 pt-3 item-slno">${rowCount + 1}</td>
+                <td class="px-2.5 py-2 align-top">
+                    <select onchange="onCategoryChange(this)" class="item-category w-full rounded border-gray-300 py-1.5 px-2 text-sm focus:ring-indigo-500 bg-white border">
+                        <option value="Book">Books</option>
+                        <option value="Printing">Printing Services</option>
+                        <option value="Stationery">Stationery</option>
+                    </select>
+                </td>
+                <td class="px-3 py-2 align-top">
+                    <select onchange="onHsnSelectChange(this)" class="item-hsn w-full rounded border-gray-300 py-1.5 px-2 text-sm focus:ring-indigo-500 bg-white border">
+                        ${buildHsnOptionsHtml('4901')}
+                    </select>
+                    <input type="text" placeholder="Enter HSN/SAC code" class="item-hsn-custom hidden mt-1.5 w-full rounded border border-indigo-300 py-1 px-2 text-xs font-mono focus:ring-2 focus:ring-indigo-500">
+                </td>
+                <td class="px-3 py-2 align-top">
+                    <input type="text" placeholder="Item description" required class="item-desc w-full rounded border-gray-300 py-1.5 px-2 text-sm focus:ring-indigo-500 border">
+                </td>
+                <td class="px-3 py-2 align-top">
+                    <input type="number" min="1" value="1" required class="item-qty w-full rounded border border-gray-400 py-2 px-3 text-base font-semibold focus:ring-2 focus:ring-indigo-500 shadow-sm" oninput="calculateTotals()">
+                </td>
+                <td class="px-3 py-2 align-top">
+                    <input type="number" min="0" step="0.01" value="0.00" required class="item-price w-full rounded border border-gray-400 py-2 px-3 text-base font-semibold focus:ring-2 focus:ring-indigo-500 shadow-sm" oninput="calculateTotals()">
+                </td>
+                <td class="px-3 py-2 align-top font-medium text-gray-700 pt-3">
+                    ₹<span class="item-total">0.00</span>
+                </td>
+                <td class="px-3 py-2 align-top text-center pt-2.5">
+                    <button type="button" onclick="removeItemRow(this)" class="text-red-500 hover:text-red-700 p-1 bg-red-50 rounded transition-colors ${rowCount === 0 ? 'hidden' : ''}">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+            updateDeleteButtons();
+        }
+
+        function removeItemRow(btn) {
+            const row = btn.closest('tr');
+            row.remove();
+            updateDeleteButtons();
+            calculateTotals();
+        }
+
+        function updateDeleteButtons() {
+            const tbody = document.getElementById('items-tbody');
+            const rows = tbody.querySelectorAll('tr');
+            rows.forEach((row, index) => {
+                const slCell = row.querySelector('.item-slno');
+                if (slCell) slCell.innerText = index + 1;
+                const btn = row.querySelector('button');
+                if (rows.length === 1) {
+                    btn.classList.add('hidden');
+                } else {
+                    btn.classList.remove('hidden');
+                }
+            });
+        }
+
+        function calculateTotals() {
+            const rows = document.getElementById('items-tbody').querySelectorAll('tr');
+            let subtotal = 0;
+
+            rows.forEach(row => {
+                const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+                const price = parseFloat(row.querySelector('.item-price').value) || 0;
+                const total = qty * price;
+
+                row.querySelector('.item-total').innerText = total.toFixed(2);
+                subtotal += total;
+            });
+
+            document.getElementById('subtotal-display').innerText = '₹' + subtotal.toFixed(2);
+
+            const taxType = document.getElementById('tax-type').value;
+            const taxRate = parseFloat(document.getElementById('tax-rate').value) || 0;
+            let taxAmount = 0;
+
+            if (taxType !== 'none') {
+                taxAmount = subtotal * (taxRate / 100);
+            }
+
+            document.getElementById('tax-display').innerText = '+ ₹' + taxAmount.toFixed(2);
+            let grandTotal = subtotal + taxAmount;
+            document.getElementById('grand-total-display').innerText = '₹' + grandTotal.toFixed(2);
+
+            let taxBreakdownText = '';
+            if (taxType === 'cgst_sgst') {
+                const halfRate = taxRate / 2;
+                const halfTax = taxAmount / 2;
+                taxBreakdownText = `CGST (${halfRate}%): ₹${halfTax.toFixed(2)} | SGST (${halfRate}%): ₹${halfTax.toFixed(2)}`;
+            } else if (taxType === 'igst') {
+                taxBreakdownText = `IGST (${taxRate}%): ₹${taxAmount.toFixed(2)}`;
+            } else {
+                taxBreakdownText = `GST (0%): ₹0.00`;
+            }
+            document.getElementById('tax-breakdown').innerText = taxBreakdownText;
+
+            return { subtotal, taxAmount, grandTotal, taxType, taxRate };
+        }
+
+        function clearForm() {
+            editingInvoiceId = null;
+            originalInvoiceDate = null;
+
+            document.getElementById('sale-form').reset();
+            document.getElementById('items-tbody').innerHTML = '';
+            document.getElementById('tax-breakdown').innerText = '';
+            document.getElementById('gstin-status').className = 'mt-2 text-xs text-gray-500 leading-relaxed';
+            document.getElementById('gstin-status').innerText = 'Optional. Entering a valid 15-digit GSTIN auto-selects CGST/SGST (Kerala) or IGST and remembers repeat customers.';
+
+            document.getElementById('page-title').innerText = "Create New Invoice";
+            document.getElementById('save-btn').innerHTML = '<i class="fas fa-file-invoice mr-2"></i> Save & Generate Invoice';
+
+            addItemRow();
+            calculateTotals();
+            generateNextInvoiceNo();
+        }
+
+        document.getElementById('sale-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const invoiceNo = document.getElementById('current-invoice-no').innerText;
+            const customerGstin = document.getElementById('customer-gstin').value.trim().toUpperCase();
+            const customerName = document.getElementById('customer-name').value.trim();
+            const customerPhone = document.getElementById('customer-phone').value.trim();
+            const customerAddress = document.getElementById('customer-address').value.trim();
+            const totals = calculateTotals();
+
+            if (customerGstin && !isValidGstin(customerGstin)) {
+                return showToast("Customer GSTIN format is invalid. Fix it or leave it blank.", true);
+            }
+            if (totals.grandTotal <= 0) return showToast("Total amount must be greater than zero.", true);
+
+            const items = [];
+            document.getElementById('items-tbody').querySelectorAll('tr').forEach(row => {
+                items.push({
+                    category: row.querySelector('.item-category').value,
+                    hsnSac: getRowHsnValue(row),
+                    description: row.querySelector('.item-desc').value,
+                    qty: parseFloat(row.querySelector('.item-qty').value),
+                    price: parseFloat(row.querySelector('.item-price').value),
+                    total: parseFloat(row.querySelector('.item-total').innerText)
+                });
+            });
+
+            // Save customer GST details to local directory for instant future auto-fill
+            if (customerGstin && isValidGstin(customerGstin)) {
+                gstCustomerCache[customerGstin] = {
+                    name: customerName,
+                    address: customerAddress,
+                    phone: customerPhone,
+                    updatedAt: new Date().toISOString()
+                };
+                safeStorageSet('erp_gst_customers', gstCustomerCache);
+            }
+
+            const isEdit = Boolean(editingInvoiceId);
+            const saleData = {
+                action: isEdit ? 'update' : 'create',
+                isEdit: isEdit,
+                id: isEdit ? editingInvoiceId : Date.now().toString(),
+                date: isEdit ? originalInvoiceDate : new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                invoiceNo: invoiceNo,
+                customerGstin: customerGstin,
+                customerName: customerName,
+                customerPhone: customerPhone,
+                customerAddress: customerAddress,
+                items: items,
+                subtotal: totals.subtotal,
+                taxType: totals.taxType,
+                taxRate: totals.taxRate,
+                taxAmount: totals.taxAmount,
+                totalAmount: totals.grandTotal
+            };
+
+            if (editingInvoiceId) {
+                const index = salesDatabase.findIndex(s => s.id === editingInvoiceId || s.invoiceNo === saleData.invoiceNo);
+                if (index !== -1) salesDatabase[index] = saleData;
+                else salesDatabase.unshift(saleData);
+            } else {
+                salesDatabase.unshift(saleData);
+            }
+            salesDatabase = deduplicateSalesByInvoiceNo(salesDatabase);
+
+            safeStorageSet('erp_sales', salesDatabase);
+
+            if (googleScriptURL && googleScriptURL !== "PASTE_YOUR_COPIED_URL_HERE") {
+                sendToGoogleSheets(saleData);
+            } else {
+                showToast(editingInvoiceId ? "Invoice updated locally!" : "Sale saved locally!");
+            }
+
+            currentSaleData = saleData;
+            renderInvoiceInModal(saleData);
+            clearForm();
+            updateHistoryTable();
+            updateCashbookAndDashboard();
+        });
+
+        // ⚠️ CRITICAL: Active Google Sheets Apps Script database connection ⚠️
+        async function sendToGoogleSheets(data) {
+            try {
+                fetch(googleScriptURL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(data)
+                }).then(() => {
+                    showToast(data.isEdit ? "Invoice updated in Google Sheets!" : "Invoice saved & synced to Google Sheets!");
+                }).catch(() => {
+                    showToast("Saved locally, but failed to connect to Google Sheets.", true);
+                });
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        function renderInvoiceInModal(data) {
+            const dateStr = formatDateDDMMYYYY(data.date);
+            let itemsHtml = '';
+
+            data.items.forEach((item, index) => {
+                itemsHtml += `
+                    <tr class="border-b border-gray-200">
+                        <td class="py-2 text-sm text-gray-700 pl-2">${index + 1}</td>
+                        <td class="py-2 text-sm text-gray-700 font-medium">${escapeHtml(item.description)} <span class="text-xs text-gray-500 block">${escapeHtml(item.category)}</span></td>
+                        <td class="py-2 text-sm text-gray-700 text-center font-mono">${escapeHtml(item.hsnSac || '-')}</td>
+                        <td class="py-2 text-sm text-gray-700 text-center">${item.qty}</td>
+                        <td class="py-2 text-sm text-gray-700 text-right">₹${item.price.toFixed(2)}</td>
+                        <td class="py-2 text-sm text-gray-700 text-right font-semibold pr-2">₹${item.total.toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+
+            let taxHtml = '';
+            const rate = data.taxRate || 0;
+            const amt = data.taxAmount || 0;
+
+            if (data.taxType === 'cgst_sgst') {
+                taxHtml = `
+                    <tr><td colspan="4"></td><td class="py-1.5 text-right text-xs text-gray-600 border-t">CGST (${rate/2}%):</td><td class="py-1.5 text-right text-xs text-gray-600 border-t pr-2">₹${(amt/2).toFixed(2)}</td></tr>
+                    <tr><td colspan="4"></td><td class="py-1.5 text-right text-xs text-gray-600">SGST (${rate/2}%):</td><td class="py-1.5 text-right text-xs text-gray-600 pr-2">₹${(amt/2).toFixed(2)}</td></tr>
+                `;
+            } else if (data.taxType === 'igst') {
+                taxHtml = `
+                    <tr><td colspan="4"></td><td class="py-1.5 text-right text-xs text-gray-600 border-t">IGST (${rate}%):</td><td class="py-1.5 text-right text-xs text-gray-600 border-t pr-2">₹${amt.toFixed(2)}</td></tr>
+                `;
+            } else {
+                taxHtml = `
+                    <tr><td colspan="4"></td><td class="py-1.5 text-right text-xs text-gray-600 border-t">GST (0%):</td><td class="py-1.5 text-right text-xs text-gray-600 border-t pr-2">₹0.00</td></tr>
+                `;
+            }
+
+            let customerGstinHtml = '';
+            if (data.customerGstin) {
+                const stCode = data.customerGstin.substring(0, 2);
+                const stName = GST_STATE_CODES[stCode] ? ` (${GST_STATE_CODES[stCode]})` : '';
+                customerGstinHtml = `<p class="text-xs text-gray-700 mt-1"><i class="fas fa-id-card text-gray-400 w-4"></i> GSTIN: <strong class="font-mono text-gray-900">${escapeHtml(data.customerGstin)}</strong><span class="text-gray-500">${escapeHtml(stName)}</span></p>`;
+            }
+
+            // A4 exact dimensions strictly enforced
+            const invoiceHTML = `
+                <div class="bg-white shadow-lg relative flex flex-col" style="width: 210mm; min-height: 297mm; padding: 15mm; box-sizing: border-box; background: white;" id="invoice-content">
+                    <div class="flex-1">
+                        <div class="flex justify-between items-start border-b-2 border-indigo-600 pb-5 mb-5">
+                            <div class="flex items-start">
+                                <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/sb1-OvEcoy8yb2ZwexZV5HuKObOqERkCai.png" alt="Logo" class="h-20 w-auto mr-4 object-contain" crossorigin="anonymous">
+                                <div>
+                                    <h1 class="text-3xl font-bold text-gray-800 tracking-tight">SAROVARAM</h1>
+                                    <p class="text-xs text-gray-700 mt-1"><i class="fas fa-map-marker-alt text-gray-400 w-4 mr-1"></i>MUTHUVADATHUR PO, PURAMERI 673503</p>
+                                    <p class="text-xs text-gray-700 mt-0.5"><i class="fas fa-id-card text-gray-400 w-4 mr-1"></i>GST NO: <strong class="text-gray-900">32AAHPU2472K1ZG</strong></p>
+                                    <p class="text-xs text-gray-700 mt-0.5"><i class="fas fa-phone-alt text-gray-400 w-4 mr-1"></i>9496042416  |  <i class="fas fa-globe text-gray-400 w-4 mr-1"></i>sarovarambooks.co.in</p>
+                                    <p class="text-xs text-gray-700 mt-0.5"><i class="fas fa-envelope text-gray-400 w-4 mr-1"></i>mail.sarovarambooks@gmail.com</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <h2 class="text-xl font-light text-gray-500 uppercase tracking-widest">TAX INVOICE</h2>
+                                <p class="font-bold text-gray-800 mt-1 text-lg">${escapeHtml(data.invoiceNo)}</p>
+                                <p class="text-sm text-gray-600 font-medium">Date: ${dateStr}</p>
+                            </div>
+                        </div>
+
+                        <div class="mb-5 bg-gray-50 p-3 rounded-lg border border-gray-100 w-3/5">
+                            <p class="text-xs text-gray-500 uppercase font-semibold mb-1">Bill To:</p>
+                            <h3 class="text-lg font-bold text-gray-800">${escapeHtml(data.customerName)}</h3>
+                            ${customerGstinHtml}
+                            ${data.customerAddress ? `<p class="text-xs text-gray-600 mt-1 leading-relaxed"><i class="fas fa-map-marker-alt text-gray-400 w-4"></i> ${escapeHtml(data.customerAddress).replace(/\n/g, '<br>')}</p>` : ''}
+                            ${data.customerPhone ? `<p class="text-xs text-gray-600 mt-1"><i class="fas fa-phone text-gray-400 w-4"></i> ${escapeHtml(data.customerPhone)}</p>` : ''}
+                        </div>
+
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="bg-indigo-50 border-b-2 border-indigo-100">
+                                    <th class="py-2 text-left text-xs font-semibold text-gray-600 uppercase w-14 pl-2">Sl. No</th>
+                                    <th class="py-2 text-left text-xs font-semibold text-gray-600 uppercase">Item Description</th>
+                                    <th class="py-2 text-center text-xs font-semibold text-gray-600 uppercase w-24">HSN / SAC</th>
+                                    <th class="py-2 text-center text-xs font-semibold text-gray-600 uppercase w-14">Qty</th>
+                                    <th class="py-2 text-right text-xs font-semibold text-gray-600 uppercase w-24">Price</th>
+                                    <th class="py-2 text-right text-xs font-semibold text-gray-600 uppercase w-28 pr-2">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>${itemsHtml}</tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4" class="border-t"></td>
+                                    <td class="py-1.5 text-right font-medium text-gray-700 border-t text-sm">Subtotal:</td>
+                                    <td class="py-1.5 text-right font-medium border-t pr-2 text-sm">₹${(data.subtotal || data.totalAmount).toFixed(2)}</td>
+                                </tr>
+                                ${taxHtml}
+                                <tr>
+                                    <td colspan="4"></td>
+                                    <td class="py-2 text-right font-bold text-gray-800 border-t-2 border-gray-300">Grand Total:</td>
+                                    <td class="py-2 text-right font-bold text-lg text-indigo-700 border-t-2 border-gray-300 pr-2">₹${data.totalAmount.toFixed(2)}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <div class="mt-auto flex justify-between items-end border-t-2 border-gray-200 pt-4 pb-2">
+                        <div class="text-xs bg-gray-50 p-3 rounded-lg border border-gray-200 w-1/2">
+                            <h4 class="font-bold text-gray-800 mb-1.5 uppercase tracking-wider flex items-center"><i class="fas fa-university text-indigo-500 mr-1.5"></i> Bank Details</h4>
+                            <div class="grid grid-cols-3 gap-y-1">
+                                <span class="text-gray-600 font-medium col-span-1">Name:</span><span class="text-gray-800 font-semibold col-span-2">UNNIKRISHNAN A</span>
+                                <span class="text-gray-600 font-medium col-span-1">A/c No:</span><span class="text-gray-800 font-semibold col-span-2">50240000070254</span>
+                                <span class="text-gray-600 font-medium col-span-1">IFSC:</span><span class="text-gray-800 font-semibold col-span-2">ESMF0001568</span>
+                                <span class="text-gray-600 font-medium col-span-1">Branch:</span><span class="text-gray-800 font-semibold col-span-2">ESAF Mahe</span>
+                            </div>
+                        </div>
+                        <div class="text-center w-56">
+                            <div class="h-14 flex items-end justify-center mb-1">
+                                <!-- Securely routed direct image URL -->
+                                <img src="https://lh3.googleusercontent.com/d/1HMuqfU0KjQGvuzKVtWD8_vB9c0Otk_dX" alt="Signature" class="max-h-full max-w-full object-contain mix-blend-multiply" crossorigin="anonymous">
+                            </div>
+                            <div class="border-t border-gray-800 pt-1">
+                                <p class="font-bold text-gray-800 text-xs">UNNIKRISHNAN AMPALAMATATHIL</p>
+                                <p class="text-[10px] text-gray-500 uppercase tracking-wide">Authorized Signatory</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('invoice-render-area').innerHTML = invoiceHTML;
+            document.getElementById('invoice-modal').classList.remove('hidden');
+        }
+
+        function closeInvoiceModal() {
+            document.getElementById('invoice-modal').classList.add('hidden');
+        }
+
+        function downloadPDF() {
+            if (!currentSaleData) return;
+            const d = new Date(currentSaleData.date);
+            const dateStr = `${String(d.getDate()).padStart(2, '0')}_${String(d.getMonth() + 1).padStart(2, '0')}_${d.getFullYear()}`;
+            let custName = (currentSaleData.customerName || 'Cash_Customer').trim().replace(/[^a-zA-Z0-9]/g, '_');
+
+            const element = document.getElementById('invoice-content');
+            const renderArea = document.getElementById('invoice-render-area');
+
+            const originalClasses = renderArea.className;
+            renderArea.className = "p-4 sm:p-8 overflow-y-auto flex-1 bg-gray-200 block";
+            element.style.margin = "0";
+
+            const opt = {
+                margin:       0,
+                filename:     `${dateStr}_${custName}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, scrollX: 0, scrollY: 0 },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opt).from(element).toPdf().get('pdf').then(function (pdf) {
+                const totalPages = pdf.internal.getNumberOfPages();
+                for (let i = totalPages; i > 1; i--) {
+                    pdf.deletePage(i);
+                }
+            }).save().then(() => {
+                renderArea.className = originalClasses;
+                element.style.margin = "";
+            });
+        }
+
+        function getInvoiceHsnSummary(sale) {
+            if (!sale || !Array.isArray(sale.items)) return '-';
+            const codes = [...new Set(sale.items.map(i => (i.hsnSac || '').trim()).filter(Boolean))];
+            return codes.length ? codes.join(', ') : '-';
+        }
+
+        function updateHistoryTable() {
+            const tbody = document.getElementById('history-tbody');
+            const emptyState = document.getElementById('empty-history');
+            const searchQuery = (document.getElementById('search-invoice')?.value || '').toLowerCase();
+
+            tbody.innerHTML = '';
+
+            const filteredSales = salesDatabase.filter(sale => {
+                if (!searchQuery) return true;
+                const hsnList = getInvoiceHsnSummary(sale).toLowerCase();
+                return (
+                    (sale.invoiceNo && sale.invoiceNo.toLowerCase().includes(searchQuery)) ||
+                    (sale.customerName && sale.customerName.toLowerCase().includes(searchQuery)) ||
+                    (sale.customerPhone && sale.customerPhone.includes(searchQuery)) ||
+                    (sale.customerGstin && sale.customerGstin.toLowerCase().includes(searchQuery)) ||
+                    hsnList.includes(searchQuery)
+                );
+            });
+
+            if (filteredSales.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            filteredSales.forEach(sale => {
+                const date = formatDateDDMMYYYY(sale.date);
+                const itemCount = Array.isArray(sale.items) ? sale.items.length : 0;
+                const hsnSummary = getInvoiceHsnSummary(sale);
+                const gstBadge = sale.customerGstin
+                    ? `<span class="block text-[11px] font-mono text-indigo-600">GSTIN: ${escapeHtml(sale.customerGstin)}</span>`
+                    : '';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="px-5 py-3">${date}</td>
+                    <td class="px-5 py-3 font-medium text-indigo-600">${escapeHtml(sale.invoiceNo)}</td>
+                    <td class="px-5 py-3">${escapeHtml(sale.customerName || '-')}${gstBadge}</td>
+                    <td class="px-5 py-3 font-mono text-xs text-gray-700">${escapeHtml(hsnSummary)}</td>
+                    <td class="px-5 py-3">${itemCount} items</td>
+                    <td class="px-5 py-3 font-semibold">₹${(Number(sale.totalAmount) || 0).toFixed(2)}</td>
+                    <td class="px-5 py-3 text-center space-x-2">
+                        <button onclick="viewPastInvoice('${sale.id}')" class="text-gray-500 hover:text-indigo-600 p-1 transition-colors" title="View/Print">
+                            <i class="fas fa-print"></i>
+                        </button>
+                        <button onclick="editInvoice('${sale.id}')" class="text-gray-500 hover:text-orange-500 p-1 transition-colors" title="Edit">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function parseGvizDate(cell) {
+            if (!cell) return new Date().toISOString();
+            const val = cell.v;
+            if (typeof val === 'string' && val.startsWith('Date(')) {
+                const nums = val.slice(5, -1).split(',').map(n => parseInt(n, 10) || 0);
+                const d = new Date(nums[0], nums[1], nums[2], nums[3] || 0, nums[4] || 0, nums[5] || 0);
+                if (!isNaN(d.getTime())) return d.toISOString();
+            }
+            const formatted = cell.f || cell.v;
+            if (formatted) {
+                const parsed = new Date(formatted);
+                if (!isNaN(parsed.getTime())) return parsed.toISOString();
+            }
+            return new Date().toISOString();
+        }
+
+        function parseGvizResponse(text) {
+            const start = text.indexOf('{');
+            const end = text.lastIndexOf('}');
+            if (start === -1 || end === -1) return null;
+            return JSON.parse(text.slice(start, end + 1));
+        }
+
+        async function syncHistoryFromGoogleSheets(silent = false) {
+            updateHistoryTable();
+            const salesUrl = `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:json&sheet=SalesData`;
+            const txnUrl = `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:json&sheet=Transactions`;
+
+            try {
+                const res = await fetch(salesUrl, { method: 'GET' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const text = await res.text();
+                const gviz = parseGvizResponse(text);
+                const rows = (gviz && gviz.table && Array.isArray(gviz.table.rows)) ? gviz.table.rows : [];
+
+                const liveSales = [];
+                rows.forEach((row, idx) => {
+                    const c = row.c || [];
+                    const val = (i) => (c[i] && c[i].v !== null && c[i].v !== undefined) ? c[i].v : '';
+                    const invoiceNo = String(val(1)).trim();
+                    if (!invoiceNo || invoiceNo === 'Invoice No') return;
+
+                    const customerName = String(val(2)).trim();
+                    const rawPhone = String(val(3)).trim();
+                    const customerPhone = rawPhone === '#ERROR!' ? '' : rawPhone;
+                    const customerAddress = String(val(4)).trim();
+                    const subtotal = Number(val(5)) || 0;
+                    const taxType = String(val(6) || 'none').trim();
+                    const taxRate = Number(val(7)) || 0;
+                    const taxAmount = Number(val(8)) || 0;
+                    const totalAmount = Number(val(9)) || subtotal;
+
+                    let items = [];
+                    const rawItems = String(val(10)).trim();
+                    if (rawItems) {
+                        try {
+                            const parsedItems = JSON.parse(rawItems);
+                            if (Array.isArray(parsedItems)) items = parsedItems;
+                        } catch (e) {
+                            items = [{ category: 'Book', description: rawItems, qty: 1, price: totalAmount, total: totalAmount }];
+                        }
+                    }
+
+                    const detectedGstin = extractGstinFromText(customerName) || extractGstinFromText(customerAddress);
+
+                    liveSales.push({
+                        id: `GS_ROW_${idx + 2}`,
+                        date: parseGvizDate(c[0]),
+                        invoiceNo,
+                        customerGstin: detectedGstin,
+                        customerName,
+                        customerPhone,
+                        customerAddress,
+                        items,
+                        subtotal,
+                        taxType,
+                        taxRate,
+                        taxAmount,
+                        totalAmount
+                    });
+                });
+
+                if (liveSales.length > 0) {
+                    seedFromSheetRecords(liveSales, true);
+                    updateHistoryTable();
+                    updateCashbookAndDashboard();
+                    generateNextInvoiceNo();
+                    if (!silent) showToast(`Synced ${salesDatabase.length} unique invoices from Google Sheet!`);
+                } else if (!silent) {
+                    showToast('Sales history refreshed.');
+                }
+
+                // Also sync Transactions tab if populated
+                try {
+                    const tRes = await fetch(txnUrl, { method: 'GET' });
+                    if (tRes.ok) {
+                        const tGviz = parseGvizResponse(await tRes.text());
+                        const tRows = (tGviz && tGviz.table && Array.isArray(tGviz.table.rows)) ? tGviz.table.rows : [];
+                        const existingTxnIds = new Set(transactionsDatabase.map(t => t.id));
+                        let addedTxns = 0;
+                        tRows.forEach((row, idx) => {
+                            const c = row.c || [];
+                            const val = (i) => (c[i] && c[i].v !== null && c[i].v !== undefined) ? c[i].v : '';
+                            const tid = String(val(0)).trim();
+                            const amount = Number(val(3)) || 0;
+                            if (!tid || tid === 'ID' || amount <= 0 || existingTxnIds.has(tid)) return;
+                            transactionsDatabase.push({
+                                id: tid,
+                                date: parseGvizDate(c[1]).slice(0, 10),
+                                type: String(val(2) || 'OUT').toUpperCase(),
+                                amount,
+                                description: String(val(4)).trim()
+                            });
+                            existingTxnIds.add(tid);
+                            addedTxns++;
+                        });
+                        if (addedTxns > 0) {
+                            safeStorageSet('erp_transactions', transactionsDatabase);
+                            updateCashbookAndDashboard();
+                        }
+                    }
+                } catch (e) {}
+            } catch (err) {
+                if (!silent) showToast(`Loaded ${salesDatabase.length} saved database records.`);
+            }
+        }
+
+        function exportLocalBackup() {
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                erp_sales: salesDatabase,
+                erp_transactions: transactionsDatabase,
+                erp_gst_customers: gstCustomerCache
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Sarovaram_ERP_Backup_${formatDateDDMMYYYY(new Date())}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON downloaded!');
+        }
+
+        function importLocalBackup(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (Array.isArray(parsed.erp_sales)) {
+                        salesDatabase = parsed.erp_sales;
+                        safeStorageSet('erp_sales', salesDatabase);
+                    }
+                    if (Array.isArray(parsed.erp_transactions)) {
+                        transactionsDatabase = parsed.erp_transactions;
+                        safeStorageSet('erp_transactions', transactionsDatabase);
+                    }
+                    if (parsed.erp_gst_customers && typeof parsed.erp_gst_customers === 'object') {
+                        gstCustomerCache = parsed.erp_gst_customers;
+                        safeStorageSet('erp_gst_customers', gstCustomerCache);
+                    }
+                    updateHistoryTable();
+                    updateCashbookAndDashboard();
+                    generateNextInvoiceNo();
+                    showToast(`Restored ${salesDatabase.length} sales & ${transactionsDatabase.length} transactions!`);
+                } catch (err) {
+                    showToast('Invalid backup file format.', true);
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        window.viewPastInvoice = function(id) {
+            const sale = salesDatabase.find(s => s.id === id);
+            if (sale) {
+                currentSaleData = sale;
+                renderInvoiceInModal(sale);
+            }
+        };
+
+        window.editInvoice = function(id) {
+            const sale = salesDatabase.find(s => s.id === id);
+            if (!sale) return;
+
+            editingInvoiceId = sale.id;
+            originalInvoiceDate = sale.date;
+
+            switchTab('new-sale');
+            document.getElementById('page-title').innerText = "Edit Invoice: " + sale.invoiceNo;
+            document.getElementById('current-invoice-no').innerText = sale.invoiceNo;
+            document.getElementById('save-btn').innerHTML = '<i class="fas fa-save mr-2"></i> Update Invoice';
+
+            document.getElementById('customer-gstin').value = sale.customerGstin || '';
+            document.getElementById('customer-name').value = sale.customerName || '';
+            document.getElementById('customer-phone').value = sale.customerPhone || '';
+            document.getElementById('customer-address').value = sale.customerAddress || '';
+            document.getElementById('tax-type').value = sale.taxType || 'none';
+            document.getElementById('tax-rate').value = sale.taxRate || 0;
+
+            const tbody = document.getElementById('items-tbody');
+            tbody.innerHTML = '';
+
+            sale.items.forEach(item => {
+                addItemRow();
+                const lastRow = tbody.lastElementChild;
+                lastRow.querySelector('.item-category').value = item.category;
+
+                const hsnSelect = lastRow.querySelector('.item-hsn');
+                const customInput = lastRow.querySelector('.item-hsn-custom');
+                const savedHsn = item.hsnSac || '';
+                const isPreset = HSN_SAC_OPTIONS.some(o => o.code === savedHsn);
+
+                if (!savedHsn) {
+                    hsnSelect.value = '';
+                } else if (isPreset) {
+                    hsnSelect.value = savedHsn;
+                } else {
+                    hsnSelect.value = 'CUSTOM';
+                    customInput.classList.remove('hidden');
+                    customInput.value = savedHsn;
+                }
+
+                lastRow.querySelector('.item-desc').value = item.description;
+                lastRow.querySelector('.item-qty').value = item.qty;
+                lastRow.querySelector('.item-price').value = item.price;
+            });
+
+            calculateTotals();
+        };
+
+        document.getElementById('transaction-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const txnType = document.querySelector('input[name="txn_type"]:checked').value;
+
+            const txn = {
+                id: 'TXN' + Date.now().toString().substring(5),
+                date: document.getElementById('txn-date').value,
+                type: txnType,
+                amount: parseFloat(document.getElementById('txn-amount').value),
+                description: document.getElementById('txn-desc').value
+            };
+
+            transactionsDatabase.push(txn);
+            safeStorageSet('erp_transactions', transactionsDatabase);
+
+            document.getElementById('txn-amount').value = '';
+            document.getElementById('txn-desc').value = '';
+            document.getElementById('txn-date').valueAsDate = new Date();
+
+            updateCashbookAndDashboard();
+            showToast(txnType === 'IN' ? "Payment Received saved!" : "Expense saved!");
+        });
+
+        function updateCashbookAndDashboard(useFilter = false) {
+            let ledger = [];
+
+            salesDatabase.forEach(sale => {
+                ledger.push({ date: new Date(sale.date), desc: 'Sale: ' + (sale.customerName || 'Cash'), ref: sale.invoiceNo, in: sale.totalAmount, out: 0 });
+            });
+            transactionsDatabase.forEach(txn => {
+                ledger.push({ date: new Date(txn.date), desc: txn.description, ref: txn.id, in: txn.type === 'IN' ? txn.amount : 0, out: txn.type === 'OUT' ? txn.amount : 0 });
+            });
+
+            ledger.sort((a, b) => a.date - b.date);
+
+            let cbStartInput = document.getElementById('cb-start')?.value;
+            let cbEndInput = document.getElementById('cb-end')?.value;
+
+            let filterStart = (useFilter && cbStartInput) ? new Date(cbStartInput) : null;
+            if (filterStart) filterStart.setHours(0, 0, 0, 0);
+            let filterEnd = (useFilter && cbEndInput) ? new Date(cbEndInput) : null;
+            if (filterEnd) filterEnd.setHours(23, 59, 59, 999);
+
+            let tbody = document.getElementById('cashbook-tbody');
+            if (tbody) tbody.innerHTML = '';
+
+            let balance = 0, totalIncome = 0, totalExpense = 0;
+            let openingBalance = 0;
+            let foundFirstInPeriod = false;
+
+            ledger.forEach(entry => {
+                let entryDate = entry.date;
+                let inPeriod = true;
+
+                if (filterStart && filterEnd) {
+                    if (entryDate < filterStart) {
+                        openingBalance += entry.in;
+                        openingBalance -= entry.out;
+                        inPeriod = false;
+                    } else if (entryDate > filterEnd) {
+                        inPeriod = false;
+                    }
+                }
+
+                totalIncome += entry.in;
+                totalExpense += entry.out;
+
+                balance += entry.in;
+                balance -= entry.out;
+
+                if (inPeriod && tbody) {
+                    if (filterStart && !foundFirstInPeriod) {
+                        tbody.innerHTML += `
+                            <tr class="bg-indigo-100 border-b border-indigo-200 font-bold text-gray-900">
+                                <td class="px-6 py-3">${formatDateDDMMYYYY(filterStart)}</td>
+                                <td class="px-6 py-3">OPENING BALANCE</td>
+                                <td class="px-6 py-3 text-xs">-</td>
+                                <td class="px-6 py-3 text-right">-</td>
+                                <td class="px-6 py-3 text-right">-</td>
+                                <td class="px-6 py-3 text-indigo-700 text-right">₹${openingBalance.toFixed(2)}</td>
+                            </tr>
+                        `;
+                        foundFirstInPeriod = true;
+                    }
+
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-gray-50 border-b border-gray-100">
+                            <td class="px-6 py-3 text-gray-700">${formatDateDDMMYYYY(entry.date)}</td>
+                            <td class="px-6 py-3 font-medium text-gray-800">${escapeHtml(entry.desc)}</td>
+                            <td class="px-6 py-3 text-xs text-gray-500">${escapeHtml(entry.ref)}</td>
+                            <td class="px-6 py-3 text-green-600 font-medium text-right">${entry.in > 0 ? '₹' + entry.in.toFixed(2) : '-'}</td>
+                            <td class="px-6 py-3 text-red-600 font-medium text-right">${entry.out > 0 ? '₹' + entry.out.toFixed(2) : '-'}</td>
+                            <td class="px-6 py-3 font-bold text-indigo-700 text-right">₹${balance.toFixed(2)}</td>
+                        </tr>
+                    `;
+                }
+            });
+
+            let profit = totalIncome - totalExpense;
+
+            if (document.getElementById('dash-total-income')) document.getElementById('dash-total-income').innerText = '₹' + totalIncome.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+            if (document.getElementById('dash-total-expense')) document.getElementById('dash-total-expense').innerText = '₹' + totalExpense.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+
+            const profitEl = document.getElementById('dash-net-profit');
+            if (profitEl) {
+                profitEl.innerText = '₹' + profit.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+                if (profit < 0) {
+                    profitEl.classList.replace('text-indigo-700', 'text-red-600');
+                    profitEl.parentElement.classList.replace('border-t-indigo-500', 'border-t-red-500');
+                    profitEl.parentElement.classList.replace('bg-indigo-50', 'bg-red-50');
+                } else {
+                    profitEl.classList.replace('text-red-600', 'text-indigo-700');
+                    profitEl.parentElement.classList.replace('border-t-red-500', 'border-t-indigo-500');
+                    profitEl.parentElement.classList.replace('bg-red-50', 'bg-indigo-50');
+                }
+            }
+        }
+
+        function openReportPreview(type) {
+            let filteredData = [];
+            let totalAmt = 0;
+            let periodStr = "All Time";
+            let tableHTML = "";
+            let reportTitle = "";
+            let themeColor = "";
+            let width = "210mm";
+            let orientation = "portrait";
+            let minHeight = "297mm";
+
+            const s = document.getElementById('cb-start').value;
+            const e = document.getElementById('cb-end').value;
+            let start = s ? new Date(s) : null;
+            let end = e ? new Date(e) : null;
+
+            if (start) start.setHours(0, 0, 0, 0);
+            if (end) end.setHours(23, 59, 59, 999);
+
+            if (start && end) {
+                periodStr = `${formatDateDDMMYYYY(start)} to ${formatDateDDMMYYYY(end)}`;
+            } else if (start) {
+                periodStr = `From ${formatDateDDMMYYYY(start)}`;
+            } else if (end) {
+                periodStr = `Up to ${formatDateDDMMYYYY(end)}`;
+            }
+
+            if (type === 'sales') {
+                reportTitle = "SALES REPORT"; themeColor = "text-green-700";
+
+                filteredData = salesDatabase.filter(sale => {
+                    if (!start || !end) return true;
+                    const d = new Date(sale.date); return d >= start && d <= end;
+                }).sort((a, b) => new Date(a.date) - new Date(b.date));
+
+                let rowsHtml = '';
+                filteredData.forEach(sale => {
+                    totalAmt += sale.totalAmount;
+                    rowsHtml += `
+                        <tr class="border-b border-gray-200 hover:bg-gray-50">
+                            <td class="py-2.5 text-sm text-gray-700 pl-4">${formatDateDDMMYYYY(sale.date)}</td>
+                            <td class="py-2.5 text-sm font-medium text-gray-800">${escapeHtml(sale.invoiceNo)}</td>
+                            <td class="py-2.5 text-sm text-gray-700">${escapeHtml(sale.customerName || '-')}${sale.customerGstin ? `<span class="block text-[10px] font-mono text-gray-500">${escapeHtml(sale.customerGstin)}</span>` : ''}</td>
+                            <td class="py-2.5 text-sm text-gray-700 text-right">₹${(sale.subtotal || 0).toFixed(2)}</td>
+                            <td class="py-2.5 text-sm text-gray-700 text-right">₹${(sale.taxAmount || 0).toFixed(2)}</td>
+                            <td class="py-2.5 text-sm font-bold text-gray-900 text-right pr-4">₹${sale.totalAmount.toFixed(2)}</td>
+                        </tr>
+                    `;
+                });
+
+                tableHTML = `
+                    <table class="w-full text-left whitespace-nowrap mt-4 border border-gray-200">
+                        <thead class="bg-gray-100 text-gray-700 border-b-2 border-gray-300">
+                            <tr>
+                                <th class="py-3 font-semibold text-sm pl-4">Date</th>
+                                <th class="py-3 font-semibold text-sm">Invoice No.</th>
+                                <th class="py-3 font-semibold text-sm">Customer</th>
+                                <th class="py-3 font-semibold text-sm text-right">Subtotal</th>
+                                <th class="py-3 font-semibold text-sm text-right">Tax</th>
+                                <th class="py-3 font-semibold text-sm text-right pr-4">Total Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">${rowsHtml}</tbody>
+                        <tfoot>
+                            <tr class="bg-gray-50">
+                                <td colspan="4"></td>
+                                <td class="py-3 text-right font-bold text-gray-800 border-t-2 border-gray-300">Total Sales:</td>
+                                <td class="py-3 text-right font-bold text-lg text-green-700 border-t-2 border-gray-300 pr-4">₹${totalAmt.toFixed(2)}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                `;
+
+            } else if (type === 'expense') {
+                reportTitle = "EXPENSE REPORT"; themeColor = "text-red-700";
+
+                filteredData = transactionsDatabase.filter(txn => {
+                    if (txn.type !== 'OUT') return false;
+                    if (!start || !end) return true;
+                    const d = new Date(txn.date); return d >= start && d <= end;
+                }).sort((a, b) => new Date(a.date) - new Date(b.date));
+
+                let rowsHtml = '';
+                filteredData.forEach(txn => {
+                    totalAmt += txn.amount;
+                    rowsHtml += `
+                        <tr class="border-b border-gray-200 hover:bg-gray-50">
+                            <td class="py-2.5 text-sm text-gray-700 pl-4">${formatDateDDMMYYYY(txn.date)}</td>
+                            <td class="py-2.5 text-sm font-medium text-gray-800">${escapeHtml(txn.description)}</td>
+                            <td class="py-2.5 text-sm text-gray-500">${escapeHtml(txn.id)}</td>
+                            <td class="py-2.5 text-sm font-bold text-red-600 text-right pr-4">₹${txn.amount.toFixed(2)}</td>
+                        </tr>
+                    `;
+                });
+
+                tableHTML = `
+                    <table class="w-full text-left whitespace-nowrap mt-4 border border-gray-200">
+                        <thead class="bg-gray-100 text-gray-700 border-b-2 border-gray-300">
+                            <tr>
+                                <th class="py-3 font-semibold text-sm pl-4">Date</th>
+                                <th class="py-3 font-semibold text-sm">Particulars</th>
+                                <th class="py-3 font-semibold text-sm">Ref. No.</th>
+                                <th class="py-3 font-semibold text-sm text-right pr-4">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">${rowsHtml}</tbody>
+                        <tfoot>
+                            <tr class="bg-gray-50">
+                                <td colspan="2"></td>
+                                <td class="py-3 text-right font-bold text-gray-800 border-t-2 border-gray-300">Total Expenses:</td>
+                                <td class="py-3 text-right font-bold text-lg text-red-700 border-t-2 border-gray-300 pr-4">₹${totalAmt.toFixed(2)}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                `;
+            } else if (type === 'ledger') {
+                reportTitle = "CASH BOOK LEDGER"; themeColor = "text-yellow-600";
+                width = "210mm"; orientation = "portrait"; minHeight = "297mm";
+
+                let ledger = [];
+                salesDatabase.forEach(s => ledger.push({ date: new Date(s.date), desc: 'Sale: ' + (s.customerName || 'Cash'), ref: s.invoiceNo, in: s.totalAmount, out: 0 }));
+                transactionsDatabase.forEach(t => ledger.push({ date: new Date(t.date), desc: t.description, ref: t.id, in: t.type === 'IN' ? t.amount : 0, out: t.type === 'OUT' ? t.amount : 0 }));
+                ledger.sort((a, b) => a.date - b.date);
+
+                let balance = 0, openingBalance = 0;
+                let rowsHtml = '';
+                let foundFirst = false;
+
+                ledger.forEach(entry => {
+                    let inPeriod = true;
+                    if (start && end) {
+                        if (entry.date < start) { openingBalance += entry.in; openingBalance -= entry.out; inPeriod = false; }
+                        else if (entry.date > end) { inPeriod = false; }
+                    }
+
+                    balance += entry.in; balance -= entry.out;
+
+                    if (inPeriod) {
+                        if (start && !foundFirst) {
+                            rowsHtml += `
+                                <tr class="bg-indigo-50 border-b border-gray-200 font-bold text-gray-800">
+                                    <td class="py-2 px-2">${formatDateDDMMYYYY(start)}</td>
+                                    <td class="py-2 px-2">OPENING BALANCE</td>
+                                    <td class="py-2 px-2 text-[10px]">-</td>
+                                    <td class="py-2 px-2 text-right">-</td><td class="py-2 px-2 text-right">-</td>
+                                    <td class="py-2 px-2 text-indigo-700 text-right">₹${openingBalance.toFixed(2)}</td>
+                                </tr>
+                            `;
+                            foundFirst = true;
+                        }
+                        rowsHtml += `
+                            <tr class="hover:bg-gray-50 border-b border-gray-200">
+                                <td class="py-2 px-2 text-gray-700 align-top">${formatDateDDMMYYYY(entry.date)}</td>
+                                <td class="py-2 px-2 font-medium text-gray-800 align-top whitespace-normal break-words max-w-[100px]">${escapeHtml(entry.desc)}</td>
+                                <td class="py-2 px-2 text-[10px] text-gray-500 align-top">${escapeHtml(entry.ref)}</td>
+                                <td class="py-2 px-2 text-green-600 font-medium text-right align-top">${entry.in > 0 ? '₹' + entry.in.toFixed(2) : '-'}</td>
+                                <td class="py-2 px-2 text-red-600 font-medium text-right align-top">${entry.out > 0 ? '₹' + entry.out.toFixed(2) : '-'}</td>
+                                <td class="py-2 px-2 font-bold text-indigo-700 text-right align-top">₹${balance.toFixed(2)}</td>
+                            </tr>
+                        `;
+                    }
+                });
+
+                tableHTML = `
+                    <table class="w-full text-left mt-4 border border-gray-200">
+                        <thead class="bg-gray-100 text-gray-700 border-b-2 border-gray-300">
+                            <tr>
+                                <th class="py-3 px-2 font-semibold text-xs whitespace-nowrap">Date</th>
+                                <th class="py-3 px-2 font-semibold text-xs whitespace-nowrap">Particulars</th>
+                                <th class="py-3 px-2 font-semibold text-xs whitespace-nowrap">Ref No.</th>
+                                <th class="py-3 px-2 font-semibold text-xs text-right text-green-700 whitespace-nowrap">In (₹)</th>
+                                <th class="py-3 px-2 font-semibold text-xs text-right text-red-700 whitespace-nowrap">Out (₹)</th>
+                                <th class="py-3 px-2 font-semibold text-xs text-right text-indigo-700 whitespace-nowrap">Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 text-[11px]">${rowsHtml}</tbody>
+                    </table>
+                `;
+            }
+
+            currentReportConfig = {
+                filename: `${reportTitle.replace(/\s+/g, '_')}_${new Date().getTime()}.pdf`,
+                orientation: orientation
+            };
+
+            const reportHTML = `
+                <div class="bg-white shadow-lg relative flex flex-col" style="width: ${width}; min-height: ${minHeight}; padding: 15mm; box-sizing: border-box;" id="report-content">
+                    <div class="flex justify-between items-start border-b-2 border-indigo-600 pb-5 mb-5">
+                        <div class="flex items-start">
+                            <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/sb1-OvEcoy8yb2ZwexZV5HuKObOqERkCai.png" alt="Logo" class="h-20 w-auto mr-4 object-contain" crossorigin="anonymous">
+                            <div>
+                                <h1 class="text-3xl font-bold text-gray-800 tracking-tight">SAROVARAM</h1>
+                                <p class="text-xs text-gray-700 mt-1"><i class="fas fa-map-marker-alt text-gray-400 w-4 mr-1"></i>MUTHUVADATHUR PO, PURAMERI 673503</p>
+                                <p class="text-xs text-gray-700 mt-0.5"><i class="fas fa-id-card text-gray-400 w-4 mr-1"></i>GST NO: <strong class="text-gray-900">32AAHPU2472K1ZG</strong></p>
+                                <p class="text-xs text-gray-700 mt-0.5"><i class="fas fa-phone-alt text-gray-400 w-4 mr-1"></i>9496042416  |  <i class="fas fa-globe text-gray-400 w-4 mr-1"></i>sarovarambooks.co.in</p>
+                                <p class="text-xs text-gray-700 mt-0.5"><i class="fas fa-envelope text-gray-400 w-4 mr-1"></i>mail.sarovarambooks@gmail.com</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <h2 class="text-2xl font-bold ${themeColor} uppercase tracking-widest mb-1">${reportTitle}</h2>
+                            <p class="text-xs text-gray-500 font-bold uppercase tracking-wider mt-3 mb-0.5">Period of Account:</p>
+                            <p class="font-bold text-gray-800 text-sm">${periodStr}</p>
+                        </div>
+                    </div>
+                    ${tableHTML}
+                </div>
+            `;
+
+            document.getElementById('report-render-area').innerHTML = reportHTML;
+            document.getElementById('report-modal').classList.remove('hidden');
+        }
+
+        function closeReportModal() {
+            document.getElementById('report-modal').classList.add('hidden');
+        }
+
+        function downloadReportFromModal() {
+            const element = document.getElementById('report-content');
+            const renderArea = document.getElementById('report-render-area');
+
+            const originalClasses = renderArea.className;
+            renderArea.className = "p-4 sm:p-8 overflow-y-auto flex-1 bg-gray-200 block";
+            element.style.margin = "0";
+
+            const opt = {
+                margin:       0,
+                filename:     currentReportConfig.filename,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, scrollX: 0, scrollY: 0 },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: currentReportConfig.orientation }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                renderArea.className = originalClasses;
+                element.style.margin = "";
+                showToast("PDF Downloaded successfully!");
+            }).catch(() => {
+                renderArea.className = originalClasses;
+                element.style.margin = "";
+                showToast("Failed to generate PDF.", true);
+            });
+        }
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = message;
+            toast.classList.replace(isError ? 'bg-slate-800' : 'bg-red-600', isError ? 'bg-red-600' : 'bg-slate-800');
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
+        }
+    </script>
+</body>
+</html>
